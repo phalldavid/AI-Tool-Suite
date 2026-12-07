@@ -2,6 +2,7 @@
 // normal browser tab. Everything that differs between the two lives here.
 
 import type { Capture, ImageData64 } from "./types";
+import { base64ToBlob, saveBlob } from "./saveFile";
 
 export interface CaptureOptions {
   /** Long side of the render frame in px. */
@@ -111,12 +112,7 @@ class BrowserHost implements Host {
   async save(image: ImageData64, baseName: string): Promise<string> {
     const ext = image.mimeType.includes("jpeg") ? "jpg" : "png";
     const name = `${baseName}.${ext}`;
-    const a = document.createElement("a");
-    a.href = `data:${image.mimeType};base64,${image.data}`;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    await saveBlob(base64ToBlob(image.data, image.mimeType), name);
     return name;
   }
 
