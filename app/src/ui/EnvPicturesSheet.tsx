@@ -11,6 +11,7 @@ import type { ImageData64 } from "../core/types";
 import { toast } from "../toasts";
 import { Sheet } from "./Sheet";
 import { Icon } from "./Icon";
+import { saveBlob } from "../core/saveFile";
 
 export function useEnvTiles(): number {
   const [n, setN] = useState(0);
@@ -97,11 +98,7 @@ export function EnvPicturesSheet() {
               title="For baking the pictures into the app for everyone"
               onClick={() => {
                 const blob = new Blob([kind === "look" ? lookExport() : envExport()], { type: "application/json" });
-                const a = document.createElement("a");
-                a.href = URL.createObjectURL(blob);
-                a.download = kind === "look" ? "style-previews.json" : "env-previews.json";
-                a.click();
-                URL.revokeObjectURL(a.href);
+                void saveBlob(blob, kind === "look" ? "style-previews.json" : "env-previews.json");
               }}
             >
               <Icon name="download" /> Export for the app

@@ -19,16 +19,11 @@ import { editModelId } from "../actions";
 import { useRunCap } from "../lib/advanced";
 import { screenToWorld, zoomAt } from "./advanced/geometry";
 import { S } from "./advanced/strings";
+import { saveBlob } from "../core/saveFile";
 
 function download(name: string, data: BlobPart, type: string): boolean {
   try {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([data], { type }));
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    void saveBlob(new Blob([data], { type }), name).catch(() => {});
     return true;
   } catch {
     return false;

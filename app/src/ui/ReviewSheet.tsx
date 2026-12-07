@@ -8,20 +8,15 @@ import type { CostContext, KieResolution } from "../core/providers/kie-models";
 import { Sheet } from "./Sheet";
 import { ModelCards } from "./ModelCards";
 import { Icon } from "./Icon";
+import { saveBlob } from "../core/saveFile";
 import { baseName } from "../lib/room";
 
 /** Saves text as a file in the browser's downloads. */
 function saveText(name: string, text: string, type: string): void {
-  try {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([text], { type }));
-    a.download = name;
-    a.click();
-    URL.revokeObjectURL(a.href);
-    toast("Prompt saved", "ok");
-  } catch {
-    toast("Couldn't save the file.", "error");
-  }
+  saveBlob(new Blob([text], { type }), name).then(
+    () => toast("Prompt saved", "ok"),
+    () => toast("Couldn't save the file.", "error"),
+  );
 }
 
 /** " · estimate, billed by tokens (A to B credits)" for token-billed models. */
