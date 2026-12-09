@@ -2,13 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>David Render Studio</title>
 <meta name="description" content="Architectural renders from your SketchUp view, CAD export or sketch. Keeps your design, adds Cambodian context.">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;600;700&family=Noto+Sans+Khmer:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#13110f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="David Render Studio">
+<meta property="og:description" content="Architectural renders from your SketchUp view, CAD export or sketch. Keeps your design, adds Cambodian context.">
+<meta property="og:image" content="https://phalldavid.github.io/AI-Tool-Suite/logo-512.png">
+<meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="app.css">
 <script>
   // Theme before first paint, so there is no flash of the wrong colours.
@@ -21,7 +25,14 @@
 </head>
 <body>
 <div id="root"></div>
-<noscript>David Render Studio needs JavaScript.</noscript>
-<script src="app.js"></script>
+<noscript>
+  <div style="font:16px/1.5 system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1rem;text-align:center">
+    <img src="logo.svg" alt="" width="64" height="64">
+    <h1 style="font-size:1.5rem">David Render Studio</h1>
+    <p>Architectural renders from your SketchUp view, CAD export or sketch. This app needs JavaScript. Please turn it on in your browser and reload.</p>
+    <p><a href="v1/">Open the older version</a></p>
+  </div>
+</noscript>
+<script type="module" src="app.js"></script>
 </body>
 </html>

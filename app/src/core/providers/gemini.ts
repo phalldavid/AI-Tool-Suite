@@ -5,7 +5,7 @@ import type { RenderRequest, RenderResult } from "../types";
 import { ProviderError, type Provider } from "./types";
 
 const API = "https://generativelanguage.googleapis.com/v1beta";
-// Nano Banana 2 on Google's own API.
+// Nano Banana 2 on Google's own API. Nano Banana 3 is "gemini-nano-banana-3" (paid tier only).
 export const DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-image";
 
 interface GeminiPart {
@@ -64,7 +64,7 @@ export class GeminiProvider implements Provider {
       models?: { name: string; supportedGenerationMethods?: string[] }[];
     };
     return (json.models ?? [])
-      .filter((m) => m.name.includes("image") && (m.supportedGenerationMethods ?? []).includes("generateContent"))
+      .filter((m) => /image|banana/i.test(m.name) && (m.supportedGenerationMethods ?? []).includes("generateContent"))
       .map((m) => m.name.replace(/^models\//, ""));
   }
 

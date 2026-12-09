@@ -28,9 +28,13 @@ cpSync("app/public", outdir, { recursive: true });
 const options = {
   entryPoints: ["app/src/main.tsx"],
   bundle: true,
-  format: "iife",
+  // ES modules + splitting: Advanced, Sun and other screens load only when opened.
+  format: "esm",
+  splitting: true,
+  chunkNames: "chunks/[name]-[hash]",
   target: ["chrome90", "safari15"],
-  outfile: `${outdir}/app.js`,
+  outdir,
+  entryNames: "app",
   jsx: "automatic",
   define: {
     __PREVIEW_BASE__: JSON.stringify(previewBase),
@@ -53,5 +57,7 @@ if (serve) {
   const stamp = Date.now().toString(36);
   const page = `${outdir}/index.html`;
   writeFileSync(page, readFileSync(page, "utf8").replace('href="app.css"', `href="app.css?v=${stamp}"`).replace('src="app.js"', `src="app.js?v=${stamp}"`));
+  // Offline copy: the service worker's cache name changes with every build.
+  writeFileSync(`${outdir}/sw.js`, readFileSync(`${outdir}/sw.js`, "utf8").replace("__BUILD__", stamp));
   console.log(`Built v2 into ${outdir}`);
 }

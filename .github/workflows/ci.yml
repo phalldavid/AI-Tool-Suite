@@ -17,12 +17,10 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.2"
-      # npm install (not ci): v2 adds React and the lockfile is refreshed here.
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
-      - name: Typecheck v2 (non-blocking)
+      - name: Typecheck v2
         run: npm run typecheck:app
-        continue-on-error: true
       - run: npm test
       - name: Ruby syntax check
         run: for f in $(find plugin -name '*.rb'); do ruby -c "$f"; done

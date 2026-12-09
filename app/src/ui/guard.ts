@@ -24,15 +24,18 @@ export function initGuard(): void {
     },
     true,
   );
-  // No pinch-zoom on the page (iPhone Safari ignores user-scalable=no). The Compare picture
-  // keeps its own pinch-zoom, handled in the Edit screen.
-  const own = (t: EventTarget | null) => Boolean((t as HTMLElement | null)?.closest?.("[data-pinch]"));
-  document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false } as AddEventListenerOptions);
-  document.addEventListener("gesturechange", (e) => e.preventDefault(), { passive: false } as AddEventListenerOptions);
+  // The page itself can be pinch-zoomed (low-vision users need that). Only the surfaces that
+  // handle their own pinch (the Compare picture and the Advanced canvas) block the browser's zoom.
+  const own = (t: EventTarget | null) => Boolean((t as HTMLElement | null)?.closest?.("[data-pinch], .gcanvas"));
+  const blockOwn = (e: Event) => {
+    if (own(e.target)) e.preventDefault();
+  };
+  document.addEventListener("gesturestart", blockOwn, { passive: false } as AddEventListenerOptions);
+  document.addEventListener("gesturechange", blockOwn, { passive: false } as AddEventListenerOptions);
   document.addEventListener(
     "touchmove",
     (e) => {
-      if (e.touches.length > 1 && !own(e.target)) e.preventDefault();
+      if (e.touches.length > 1 && own(e.target)) e.preventDefault();
     },
     { passive: false },
   );

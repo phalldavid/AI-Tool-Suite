@@ -4,29 +4,31 @@ AI renders straight from the SketchUp view, using **your own Gemini API key** or
 
 Plan and roadmap: see the project plan doc (architecture, tools, phases).
 
-## What's in Phase 1
+## What it does
 
-| Tool | What it does |
+| Area | What it does |
 | --- | --- |
-| Render | Turns the view into a photoreal exterior, interior, aerial or sketch-based image. Sends a hidden-line pass too, so massing, openings and roof lines stay put. |
-| Lighting | Re-lights a render: Phnom Penh morning (07:00 east sun), midday, late afternoon (16:30 west sun), blue hour, overcast monsoon, night, interior day and evening. |
-| Spot edit | Paint over part of a render and describe the change. Only the painted area is replaced; everything else stays pixel-exact. |
-| Presets | 10 built-in presets (borey villa, shophouse row, New Khmer civic, condo tower, resort pavilion, masterplan aerial, living room, condo lobby, cafe, iPad sketch). Save your own and share them as a JSON file. |
-| History | Every result with a before and after slider and the exact prompt used. Kept on your computer only. |
-| Frame | Pick the render's aspect ratio (16:9, 3:2, 4:3, 21:9, 1:1, 4:5, 3:4, 9:16 or the whole view). SketchUp 2023+ shows it as a dimmed safe frame with thirds in the viewport; every capture is cropped to it. |
-| Lights | Place spotlight beams (8 beam shapes) on walls and ceilings, or LED glow along selected edges. 2700K to 6500K, intensity and size in mm. They sit on an `AI Lights` tag, cast no shadows, and the prompt tells the AI to render them as real fittings. |
-| Dynamic prompts | Five small forms that each add one plain line to the prompt: time, date and weather (Cambodian seasons, monsoon rain, wet ground), materials for up to three surfaces, vehicles (motorbikes, tuk-tuks, cars), people, and accessories. Fields left at "No change" stay out. |
-| Your account (browser) | No API key: a browser window inside SketchUp opens Gemini, ChatGPT or Google Flow with your own login. Render puts the captured view and the full prompt into the chat box; you press Send, then **Bring result back** adds the image to history. If the site will not take the image, it goes on the clipboard for Ctrl+V. These sites change their pages often, so the auto-fill in `browser_agent.js` may need updating now and then. |
-| Mirror | Click a mirror face: SketchUp renders the room from the mirror and lays that image on it, so the AI has a real reflection to work from. |
+| Render | Turns the SketchUp view, a CAD export, a photo or an iPad sketch into a photoreal exterior, interior, aerial or sketch-based image. Keeps your geometry and adds Cambodian context. |
+| Slor Cheam Mode | One press: reads the image and renders it, no second step. |
+| Models | Through your own **Kie.ai** key (Nano Banana 2.1 and Pro, GPT Image 2.6, Seedream), your own **Gemini** key (including Nano Banana 3, `gemini-nano-banana-3`, paid keys only), or your own signed-in Gemini, ChatGPT or Flow tab (no key). ComfyUI is on hold. |
+| Review before render | Pick model and resolution and see the cost before anything is spent. |
+| Edit | Relight, adjust, spot edit (paint a region and describe the change), upscale (Faithful and Enhance). |
+| Presets and styles | Built-in presets and picture cards for project type, lighting, surroundings and materials. Save your own and share them as JSON. |
+| Sun and Camera | A 360 degree sun control and a camera view control; the exact angles go into the prompt. |
+| Boards | Presentation boards with presets, A1 by default, portrait or landscape. |
+| Advanced | A node canvas for working on several images at once (switched on in Developer settings). |
+| History | Every result with a before and after slider and the exact prompt used. Prompt and history are also embedded in downloaded images. Kept on your device only. |
+| Languages | English and Khmer, with a first-start tour. |
+| Offline | Fonts and the app are saved on the device after the first visit, and the page can be installed to the home screen. Rendering still needs the internet. |
 
-The prompt is built from the preset (project type, lighting, environment, materials), your notes, and facts read from SketchUp: lens (35 mm equivalent from the camera's field of view), scene name and shadow time.
+The old v1 app is kept at `/v1/` as a backup. The SketchUp plugin (`plugin/`) captures the view, a hidden-line pass and camera facts, and is installed with the KORNOR Tools pack.
 
 ## Install the SketchUp plugin
 
 1. Download `ai_render_suite.rbz` from the latest CI run (Actions tab, artifact `ai_render_suite-rbz`), or build it yourself (below).
 2. In SketchUp 2021 or newer: **Extensions > Extension Manager > Install Extension**, pick the .rbz.
 3. If SketchUp refuses it as unsigned, open **Extension Manager > settings (gear)** and set the loading policy to allow unsigned extensions, then install again.
-4. Open **Extensions > David Render Studio > Open panel**, go to **Settings**, paste your Gemini key and press **Test key and load models**.
+4. Open **Extensions > David Render Studio > Open panel**, go to **Settings**, paste your Kie.ai or Gemini key and press **Test**.
 
 Renders are saved into an `AI Renders` folder next to the .skp file.
 
@@ -46,9 +48,10 @@ Requires Node 22.
 
 ```sh
 npm install
-npm run dev        # web app at http://localhost:5173 (browser mode, upload images)
-npm test           # prompt, preset and backend logic tests
-npm run typecheck
+npm run dev        # v1 web app at http://localhost:5173
+npm run dev:app    # v2 app at http://localhost:5174/next/
+npm test           # prompt, preset, graph and backend logic tests
+npm run typecheck && npm run typecheck:app
 npm run rbz        # builds dist/ai_render_suite.rbz
 ```
 

@@ -248,7 +248,7 @@ export function SettingsSheet() {
                 <button type="button" className="btn primary" onClick={() => void checkKey()}>Test</button>
               </div>
               <small style={{ color: "var(--muted)" }}>
-                Kept in this browser only. <a href={KIE_KEY_PAGE} target="_blank" rel="noreferrer">Get a key</a>. Images you render are uploaded to Kie.ai.
+                Kept in this browser only, as plain text. Do not save it on a shared or office PC. <a href={KIE_KEY_PAGE} target="_blank" rel="noreferrer">Get a key</a>. Images you render are uploaded to Kie.ai.
               </small>
             </div>
             <div className="field">
@@ -296,7 +296,7 @@ export function SettingsSheet() {
                 <button type="button" className="btn primary" onClick={() => void checkKey()}>Test</button>
               </div>
               <small style={{ color: "var(--muted)" }}>
-                From <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a>. Kept in this browser only; image generation is billed to the key's Google account.
+                From <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a>. Kept in this browser only, as plain text. Do not save it on a shared or office PC. Image generation is billed to the key's Google account. Nano Banana 3 (gemini-nano-banana-3) needs a paid key.
               </small>
             </div>
             <div className="field">
