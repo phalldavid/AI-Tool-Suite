@@ -19,7 +19,7 @@ type Gesture =
   | { type: "pan"; id: number; sx: number; sy: number; view: GraphView; moved: boolean }
   | { type: "move"; id: number; sx: number; sy: number; ids: string[]; moved: boolean }
   | { type: "link"; id: number; sx: number; sy: number; moved: boolean }
-  | { type: "cut"; id: number; a: { x: number; y: number }; moved: boolean };
+  | { type: "cut"; id: number; sx: number; sy: number; a: { x: number; y: number }; moved: boolean };
 
 export const KIND_NAME: Record<NodeKind, string> = {
   image: S.image,
@@ -365,7 +365,7 @@ export function Canvas({ outputs, fitSignal }: { outputs: EvalCache; fitSignal: 
       // Ctrl + drag draws a cut line; every wire it crosses is removed (Blender's Ctrl+RMB, 3ds Max style).
       root.current?.setPointerCapture(e.pointerId);
       const a = world(e.clientX, e.clientY);
-      gesture.current = { type: "cut", id: e.pointerId, a, moved: false };
+      gesture.current = { type: "cut", id: e.pointerId, sx: e.clientX, sy: e.clientY, a, moved: false };
       return;
     }
     if (!middle) {

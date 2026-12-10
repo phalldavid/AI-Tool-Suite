@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { buildRenderPrompt, buildSpotEditPrompt, lensHint, nearestAspectRatio } from "../src/core/prompt";
 import { BUILT_IN_PRESETS, parsePresetFile } from "../src/core/presets";
 import { fillWorkflow } from "../src/core/providers/comfyui";
-import { explainStatus, parseGeminiResponse } from "../src/core/providers/gemini";
+import { GeminiProvider, explainStatus, parseGeminiResponse } from "../src/core/providers/gemini";
 
 test("nearest aspect ratio picks the closest supported ratio", () => {
   assert.equal(nearestAspectRatio(1920, 1080), "16:9");
@@ -276,4 +276,24 @@ test("spot edit: a general change goes in with or without zones", () => {
   assert.match(both, /Inside the red area only: remove the car\./);
   assert.match(both, /Also, across the whole picture: add wet reflections\./);
   assert.doesNotMatch(both, /outside the painted areas must stay/);
+});
+
+test("Gemini model list keeps Nano Banana 3, whose id has no 'image' in it", async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    new Response(
+      JSON.stringify({
+        models: [
+          { name: "models/gemini-3.1-flash-image", supportedGenerationMethods: ["generateContent"] },
+          { name: "models/gemini-nano-banana-3", supportedGenerationMethods: ["generateContent"] },
+          { name: "models/gemini-3.5-flash", supportedGenerationMethods: ["generateContent"] },
+        ],
+      }),
+    )) as typeof fetch;
+  try {
+    const list = await new GeminiProvider("k").listImageModels();
+    assert.deepEqual(list, ["gemini-3.1-flash-image", "gemini-nano-banana-3"]);
+  } finally {
+    globalThis.fetch = real;
+  }
 });

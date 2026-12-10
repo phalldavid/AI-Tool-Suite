@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { getState, setState, useApp } from "./store";
 import { importResult, openReview, useEditFileAs, useFile } from "./actions";
 import { hoveredSlot } from "./lib/pasteTarget";
@@ -12,8 +12,8 @@ import { Toasts } from "./ui/Toasts";
 import { RenderScreen } from "./screens/Render";
 import { EditScreen } from "./screens/Edit";
 import { HistoryScreen } from "./screens/History";
-import { SunScreen } from "./screens/Sun";
-import { AdvancedScreen } from "./screens/Advanced";
+const SunScreen = lazy(() => import("./screens/Sun").then((m) => ({ default: m.SunScreen })));
+const AdvancedScreen = lazy(() => import("./screens/Advanced").then((m) => ({ default: m.AdvancedScreen })));
 import { useAdvancedTab } from "./lib/advanced";
 import { LibrarySheet } from "./ui/LibrarySheet";
 import { EnvPicturesSheet } from "./ui/EnvPicturesSheet";
@@ -110,7 +110,9 @@ export function App() {
       </div>
       <Header />
       <KeyBanner />
-      {tab === "advanced" ? <AdvancedScreen /> : tab === "render" ? <RenderScreen /> : tab === "edit" ? <EditScreen /> : tab === "history" ? <HistoryScreen /> : <SunScreen />}
+      <Suspense fallback={null}>
+        {tab === "advanced" ? <AdvancedScreen /> : tab === "render" ? <RenderScreen /> : tab === "edit" ? <EditScreen /> : tab === "history" ? <HistoryScreen /> : <SunScreen />}
+      </Suspense>
       <Customise />
       <SettingsSheet />
       <ReviewSheet />
