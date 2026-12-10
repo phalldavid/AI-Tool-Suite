@@ -4,7 +4,7 @@ import { checkKey, importFromV1, updateSettings } from "../actions";
 import { BROWSER_SITES } from "../core/settings";
 import type { Settings } from "../core/settings";
 import { KIE_MODELS, priceText, findKieModel } from "../core/providers/kie-models";
-import type { KieResolution } from "../core/providers/kie-models";
+import { resolutionButtons } from "../core/providers/kie-models";
 import { KIE_KEY_PAGE } from "../core/providers/kie";
 import { backendStatus } from "../lib/status";
 import { Sheet } from "./Sheet";
@@ -265,7 +265,7 @@ export function SettingsSheet() {
               <div className="field">
                 <span className="label">Resolution</span>
                 <div className="tabs3" role="radiogroup" aria-label="Resolution">
-                  {(["1K", "2K", "4K"] as KieResolution[]).map((r) => (
+                  {resolutionButtons(model).map((r) => (
                     <button key={r} type="button" role="radio" aria-checked={s.kieResolution === r} disabled={!model.resolutions.includes(r)} onClick={() => void updateSettings({ kieResolution: r })}>
                       {r}
                     </button>

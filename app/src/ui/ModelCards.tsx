@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { KIE_MODELS, KIE_FAMILIES, findKieModel, priceText, resolutionFor } from "../core/providers/kie-models";
-import type { CostContext, KieModel, KieResolution } from "../core/providers/kie-models";
+import { resolutionButtons, type CostContext, type KieModel, type KieResolution } from "../core/providers/kie-models";
 import { brandMark } from "../core/model-logos";
 import { Icon } from "./Icon";
 
@@ -67,8 +67,8 @@ export function ModelCards(props: { modelId: string; resolution: KieResolution; 
             </ul>
           ) : null}
         </div>
-        <div className="tabs3" role="radiogroup" aria-label="Resolution" style={{ flex: "none", gridTemplateColumns: "repeat(3, minmax(48px, 1fr))" }}>
-          {(["1K", "2K", "4K"] as KieResolution[]).map((r) => {
+        <div className="tabs3" role="radiogroup" aria-label="Resolution" style={{ flex: "none", gridTemplateColumns: `repeat(${resolutionButtons(cur).length}, minmax(48px, 1fr))` }}>
+          {resolutionButtons(cur).map((r) => {
             const ok = cur.resolutions.includes(r);
             return (
               <button key={r} type="button" role="radio" aria-checked={resolutionFor(cur, resolution) === r} disabled={!ok} data-why={`${cur.label} does not make ${r}. Pick another model for ${r}.`} onClick={() => props.onResolution(r)}>{r}</button>

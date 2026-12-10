@@ -6,7 +6,7 @@ import { setState, useApp } from "../store";
 import { editModelId, updateSettings } from "../actions";
 import { useDev } from "../lib/dev";
 import { KIE_MODELS, creditsFor, priceText, findKieModel, resolutionFor } from "../core/providers/kie-models";
-import type { KieFamilyId, KieModel, KieResolution } from "../core/providers/kie-models";
+import { resolutionButtons, type KieFamilyId, type KieModel } from "../core/providers/kie-models";
 import { useViewport } from "../layout";
 import { modelLogo } from "../core/model-logos";
 import { modelNote } from "../core/model-notes";
@@ -18,7 +18,7 @@ const TINT: Record<KieFamilyId, string> = { nano: "#4f7cff", gpt: "#19a37f", see
 /** Groups by what each model is for. Every model is in exactly one group. */
 export const MODEL_GROUPS: { id: string; label: string; ids: string[] }[] = [
   { id: "rec", label: "Recommended", ids: ["nano-banana-2-1"] },
-  { id: "quality", label: "Best quality", ids: ["nano-banana-pro", "gpt-image-2-6/sunburst-image-to-image", "gpt-image-2-5-sunburst-image-to-image", "seedream/5-pro-image-to-image"] },
+  { id: "quality", label: "Best quality", ids: ["nano-banana-3", "nano-banana-pro", "gpt-image-2-6/sunburst-image-to-image", "gpt-image-2-5-sunburst-image-to-image", "seedream/5-pro-image-to-image"] },
   { id: "fast", label: "Fast and low cost", ids: ["seedream/5-5-image-to-image", "seedream/5-flash-image-to-image", "gpt-image-2-6/flare-image-to-image", "gpt-image-2-5-flare-image-to-image"] },
   { id: "text", label: "Signs and lettering", ids: ["gpt-image-2-image-to-image"] },
 ];
@@ -30,7 +30,8 @@ function capsFor(m: KieModel): string[] {
   if (m.id === "seedream/5-flash-image-to-image") caps.push("Lowest cost");
   const tested = modelNote(m.id);
   if (tested) caps.push(tested.tag);
-  if (m.resolutions.includes("4K")) caps.push("4K");
+  if (m.resolutions.includes("8K")) caps.push("8K");
+  else if (m.resolutions.includes("4K")) caps.push("4K");
   else caps.push(`Up to ${m.resolutions.includes("2K") ? "2K" : "1K"}`);
   if (m.textId) caps.push("No image needed");
   return caps;
@@ -113,7 +114,7 @@ export function ModelPicker({ edit }: { edit?: boolean }) {
       </button>
       {showRes ? (
         <div className="tabs3 mp-res" role="radiogroup" aria-label="Resolution">
-          {(["1K", "2K", "4K"] as KieResolution[]).map((r) => (
+          {resolutionButtons(m).map((r) => (
             <button key={r} type="button" role="radio" aria-checked={res === r} disabled={!m.resolutions.includes(r)} data-why={`${m.label} does not make ${r}. Pick another model for ${r}.`} onClick={() => void updateSettings({ kieResolution: r })}>{r}</button>
           ))}
         </div>
