@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { KieProvider, resultUrl, type KieTransport } from "../src/core/providers/kie";
-import { applyPriceList, creditNumber, creditsFor, findKieModel, priceText, ratioFor, resolutionFor } from "../src/core/providers/kie-models";
+import { applyPriceList, creditNumber, creditsFor, findKieModel, priceText, ratioFor, resolutionButtons, resolutionFor } from "../src/core/providers/kie-models";
 
 function fakeTransport(states: string[]) {
   const calls: { method: string; url: string; body?: unknown }[] = [];
@@ -105,6 +105,18 @@ test("kie model helpers: prices, resolutions, ratios, results", () => {
   assert.equal(findKieModel("unknown").id, "nano-banana-2-1");
   assert.equal(resultUrl('{"resultUrls":["u"]}'), "u");
   assert.equal(resultUrl("oops"), null);
+});
+
+test("Nano Banana 3: its own input, 8K button only on models that have 8K, price in credits and dollars", () => {
+  const nb3 = findKieModel("nano-banana-3");
+  assert.equal(nb3.id, "nano-banana-3");
+  assert.deepEqual(nb3.input("p", ["u"], "16:9", "8K"), { prompt: "p", image_input: ["u"], aspect_ratio: "16:9", resolution: "8K", background: "auto" });
+  assert.equal(creditsFor(nb3, "8K"), 18);
+  assert.equal(priceText(nb3, "8K"), "~$0.09");
+  assert.equal(resolutionFor(nb3, "8K"), "8K");
+  assert.deepEqual(resolutionButtons(nb3), ["1K", "2K", "4K", "8K"]);
+  assert.deepEqual(resolutionButtons(findKieModel("nano-banana-2-1")), ["1K", "2K", "4K"]);
+  assert.equal(resolutionFor(findKieModel("nano-banana-2-1"), "8K"), "1K", "a model without 8K falls back to its first size");
 });
 
 test("a price list from the website overrides built-in prices, but only sizes the model takes", () => {

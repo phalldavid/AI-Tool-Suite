@@ -6,7 +6,12 @@
 // change often, so the app also loads prices.json from the website (see
 // applyPriceList) and that file wins over the numbers here.
 
-export type KieResolution = "1K" | "2K" | "4K";
+export type KieResolution = "1K" | "2K" | "4K" | "8K";
+
+/** The sizes a model can make, in the order the buttons show. 8K appears only on models that have it. */
+export function resolutionButtons(m: KieModel): KieResolution[] {
+  return m.resolutions.includes("8K") ? ["1K", "2K", "4K", "8K"] : ["1K", "2K", "4K"];
+}
 
 export interface KieModel {
   id: string;
@@ -98,6 +103,28 @@ export const KIE_MODELS: KieModel[] = [
     resolutions: ["1K", "2K", "4K"],
     ratios: ["1:1", "2:3", "3:2", "1:4", "4:1", "3:4", "4:3", "4:5", "5:4", "1:8", "8:1", "9:16", "16:9", "21:9"],
     input: nanoInput,
+  },
+  {
+    // Nano Banana 3 (Google, released 2026-12-08). Source: docs.kie.ai/market/google/nano-banana-3
+    // (2026-12-09): model "nano-banana-3"; input is prompt, image_input (up to 14), aspect_ratio,
+    // resolution 1K to 8K and background. Prices are from the kie.ai/nano-banana-3 table read on
+    // 2026-12-09 (4 / 6 / 9 / 18 credits); that page also said "not live yet", so confirm the model
+    // and prices in the Kie dashboard. prices.json on the website wins over these numbers.
+    id: "nano-banana-3",
+    family: "nano",
+    label: "Nano Banana 3",
+    note: "Newest Google model, up to 8K",
+    short: "3",
+    credits: { "1K": 4, "2K": 6, "4K": 9, "8K": 18 },
+    resolutions: ["1K", "2K", "4K", "8K"],
+    ratios: ["1:1", "2:3", "3:2", "1:4", "4:1", "3:4", "4:3", "4:5", "5:4", "1:8", "8:1", "9:16", "16:9", "21:9"],
+    input: (prompt, urls, ratio, res) => ({
+      prompt,
+      image_input: urls,
+      aspect_ratio: ratio,
+      resolution: res,
+      background: "auto",
+    }),
   },
   {
     id: "nano-banana-pro",

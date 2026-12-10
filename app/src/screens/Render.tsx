@@ -224,7 +224,7 @@ function FrameRow() {
   const row = FRAME_ROW.map((id) => (portrait ? swapFrameId(id) : id));
   const f = findFrame(frameId);
   const r = f.ratio || (cap?.view.width && cap.view.height ? cap.view.width / cap.view.height : 4 / 3);
-  const long = res === "4K" ? 4096 : res === "1K" ? 1024 : 2048;
+  const long = res === "8K" ? 8192 : res === "4K" ? 4096 : res === "1K" ? 1024 : 2048;
   const out = r >= 1 ? [long, Math.round(long / r)] : [Math.round(long * r), long];
   return (
     <div className="seg-img" role="group" aria-label="Frame">
