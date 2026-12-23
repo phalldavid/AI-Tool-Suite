@@ -495,7 +495,7 @@ export const BUILT_IN_PRESETS: Preset[] = [
     name: "New Khmer public hall",
     projectType: "exterior",
     lighting: "morning",
-    environment: "landmarks",
+    environment: "boulevard",
     style:
       "New Khmer civic hall with a large cantilevered concrete roof, covered walkways, reflecting pond, repeated concrete fins and a raised plinth",
   },
