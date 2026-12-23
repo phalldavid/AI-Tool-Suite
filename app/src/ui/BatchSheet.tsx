@@ -1,206 +1,306 @@
-// Batch render: one room, many views. Pick what to vary, see the exact total in credits and USD,
-// set a cap, then one press runs them one after another. Nothing is spent before "Run batch".
+// Batch render screen: a board of references and a board of views of the same room.
+// Every ticked view (× light × model) is one render. Nothing is spent before "Render".
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp, setState } from "../store";
-import { listSceneNames, runBatch } from "../actions";
-import { fileToImage, toDataUrl } from "../core/images";
+import { captureScenePicture, listSceneNames, runBatch } from "../actions";
+import { fileToImage, imageSize } from "../core/images";
 import type { ImageData64 } from "../core/types";
 import { toast } from "../toasts";
-import { Sheet } from "./Sheet";
 import { Icon } from "./Icon";
-import { overCap, planBatch, MAX_BATCH_JOBS } from "../core/batch";
-import type { BatchMode } from "../core/batch";
+import { Board } from "./batch/Board";
+import type { BoardHandle, BoardItem } from "./batch/Board";
+import { arrange, bounds, ITEM_H } from "./batch/layout";
+import { overCap, planBatch, MAX_BATCH_JOBS, MAX_STYLE_REFS } from "../core/batch";
 import { INTERIOR_SKY, LIGHTING } from "../core/prompt";
-import { KIE_MODELS, resolutionFor } from "../core/providers/kie-models";
+import { KIE_MODELS, findKieModel } from "../core/providers/kie-models";
 import { usd } from "../lib/cost";
 
-const MODES: { id: BatchMode; label: string; sub: string }[] = [
-  { id: "photos", label: "My pictures", sub: "Upload several pictures of the same room, tick the ones to render, same look" },
-  { id: "scenes", label: "Many views", sub: "Every SketchUp scene you tick, same look" },
-  { id: "looks", label: "Many lights", sub: "This view in several times of day" },
-  { id: "models", label: "Many models", sub: "This view on several models, to compare" },
-];
+type Side = "refs" | "views";
+type Boards = Record<Side, BoardItem[]>;
+
+let serial = 0;
 
 export function BatchSheet() {
   const open = useApp((s) => s.batchOpen);
   const s = useApp((x) => x.settings);
   const host = useApp((x) => x.host);
   const preset = useApp((x) => x.preset);
-  const hasView = useApp((x) => Boolean(x.capture));
-  const [mode, setMode] = useState<BatchMode>("photos");
-  const [pics, setPics] = useState<{ name: string; img: ImageData64 }[]>([]);
-  const [pickedPics, setPickedPics] = useState<number[]>([]);
-  const addFiles = async (files: FileList | File[]) => {
-    const list = Array.from(files).filter((f) => f.type.startsWith("image/"));
-    if (!list.length) return void toast("Drop pictures (png, jpg or webp).", "warn");
-    const room = Math.max(0, MAX_BATCH_JOBS * 2 - pics.length);
-    const made: { name: string; img: ImageData64 }[] = [];
-    for (const f of list.slice(0, room)) {
+  const capture = useApp((x) => x.capture);
+  const captureName = useApp((x) => x.captureName);
+  const [boards, setBoards] = useState<Boards>({ refs: [], views: [] });
+  const [lights, setLights] = useState<string[]>([]);
+  const [models, setModels] = useState<string[]>([]);
+  const [match, setMatch] = useState(true);
+  const [cap, setCap] = useState(50);
+  const [scenes, setScenes] = useState<string[]>([]);
+  const [menu, setMenu] = useState<null | "scenes" | "models">(null);
+  const [busyScenes, setBusyScenes] = useState(false);
+  const [split, setSplit] = useState(32);
+  const refsBoard = useRef<BoardHandle>(null);
+  const viewsBoard = useRef<BoardHandle>(null);
+  const handle = (side: Side) => (side === "refs" ? refsBoard : viewsBoard);
+  const hovered = useRef<Side>("views");
+  const wrap = useRef<HTMLDivElement>(null);
+  // Read inside async work, where the state captured at call time would be stale.
+  const latest = useRef(boards);
+  latest.current = boards;
+
+  const set = (side: Side, items: BoardItem[]) => setBoards((b) => ({ ...b, [side]: items }));
+
+  /** Keeps the reference board within the number of pictures that are sent. */
+  const limitRefs = (items: BoardItem[]) => {
+    let n = 0;
+    return items.map((i) => (i.on && ++n > MAX_STYLE_REFS ? { ...i, on: false } : i));
+  };
+
+  /** Adds pictures at a point, or in rows under what is already there, then shows everything. */
+  const add = async (side: Side, list: { name: string; img: ImageData64; lines?: ImageData64 }[], at?: { x: number; y: number }) => {
+    const made: BoardItem[] = [];
+    for (const p of list) {
+      const size = await imageSize(p.img);
+      made.push({ ...p, id: `b${++serial}`, on: true, x: 0, y: 0, w: (size.width / size.height) * ITEM_H, h: ITEM_H });
+    }
+    if (!made.length) return;
+    const have = latest.current[side];
+    const b = bounds(have);
+    const placed = arrange(made, side === "refs" ? 420 : 900, at?.x ?? b?.x ?? 0, at?.y ?? (b ? b.y + b.h + 16 : 0));
+    let next = [...have, ...placed];
+    if (side === "refs") {
+      next = limitRefs(next);
+      if (next.filter((i) => !i.on).length > have.filter((i) => !i.on).length) toast(`Up to ${MAX_STYLE_REFS} references are sent. The others stay on the board, unticked.`, "info");
+    }
+    latest.current = { ...latest.current, [side]: next };
+    set(side, next);
+    if (!at) handle(side).current?.fit(next);
+  };
+
+  const addFiles = async (side: Side, files: File[], at?: { x: number; y: number }) => {
+    const pics = files.filter((f) => f.type.startsWith("image/"));
+    if (!pics.length) return void toast("Drop pictures (png, jpg or webp).", "warn");
+    const read: { name: string; img: ImageData64 }[] = [];
+    for (const f of pics.slice(0, 40)) {
       try {
-        made.push({ name: f.name, img: await fileToImage(f) });
+        read.push({ name: f.name.replace(/\.[a-z0-9]+$/i, ""), img: await fileToImage(f) });
       } catch {
         toast(`Could not read ${f.name}.`, "error");
       }
     }
-    setPics((p) => [...p, ...made]);
-    setPickedPics((p) => [...p, ...made.map((_, k) => pics.length + k)]);
+    await add(side, read, at);
   };
-  const [scenes, setScenes] = useState<string[]>([]);
-  const [pickedScenes, setPickedScenes] = useState<string[]>([]);
-  const [lights, setLights] = useState<string[]>(["morning", "afternoon", "night"]);
-  const [models, setModels] = useState<string[]>([]);
-  const [cap, setCap] = useState(50);
-  const inSketchUp = host.kind === "sketchup";
+
+  const addScenes = async (names: string[]) => {
+    setMenu(null);
+    setBusyScenes(true);
+    for (const name of names) {
+      const pic = await captureScenePicture(name);
+      if (pic) await add("views", [{ name, ...pic }]);
+    }
+    setBusyScenes(false);
+  };
 
   useEffect(() => {
     if (!open) return;
-    setMode("photos");
-    void listSceneNames().then((n) => {
-      setScenes(n);
-      setPickedScenes([]);
-    });
-    setModels([s.kieModel]);
+    void listSceneNames().then(setScenes);
+    setMenu(null);
+    // Start with the view already on the Render tab, so the board is never a blank page for no reason.
+    if (!latest.current.views.length && capture) void add("views", [{ name: captureName || "Current view", img: capture.view, lines: capture.lines }]);
+    else setTimeout(() => (["refs", "views"] as Side[]).forEach((k) => handle(k).current?.fit(latest.current[k])), 0);
+    const paste = (e: ClipboardEvent) => {
+      const files = [...(e.clipboardData?.files ?? [])];
+      if (!files.length) return;
+      e.preventDefault();
+      void addFiles(hovered.current, files);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setState({ batchOpen: false });
+      if (e.key === "Delete" || e.key === "Backspace") {
+        // Removes only the picture under the mouse, never everything that is ticked.
+        const id = wrap.current?.querySelector<HTMLElement>(".bb-item:hover")?.dataset.id;
+        if (id) setBoards((b) => ({ refs: b.refs.filter((i) => i.id !== id), views: b.views.filter((i) => i.id !== id) }));
+      }
+    };
+    document.addEventListener("paste", paste);
+    window.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("paste", paste);
+      window.removeEventListener("keydown", key);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  /** Pictures dragged from one board and let go on the other move across. */
+  const dropOut = (from: Side, ids: string[], cx: number, cy: number) => {
+    const to: Side = from === "refs" ? "views" : "refs";
+    const target = handle(to).current;
+    if (!target?.contains(cx, cy)) return false;
+    const at = target.toWorld(cx, cy);
+    setBoards((b) => {
+      const moving = arrange(b[from].filter((i) => ids.includes(i.id)), 600, at.x, at.y);
+      const next = [...b[to], ...moving.map((i) => ({ ...i, on: true }))];
+      return { ...b, [from]: b[from].filter((i) => !ids.includes(i.id)), [to]: to === "refs" ? limitRefs(next) : next } as Boards;
+    });
+    return true;
+  };
 
   const lightOptions = useMemo(
     () => LIGHTING.filter((l) => (preset.projectType === "interior" ? l.id in INTERIOR_SKY : !l.id.startsWith("interior"))).map((l) => ({ id: l.id, label: l.label })),
     [preset.projectType],
   );
+  if (!open) return null;
+
   const billed = s.backend === "kie" && !s.testMode;
+  const ticked = boards.views.filter((i) => i.on);
+  const refs = boards.refs.filter((i) => i.on);
   const plan = planBatch({
-    mode,
-    scenes: pickedScenes,
-    photos: pickedPics.map((i) => ({ index: i, name: pics[i]?.name ?? `Picture ${i + 1}` })),
-    lightings: lightOptions.filter((l) => lights.includes(l.id)),
-    models,
+    pictures: ticked,
+    lights: lightOptions.filter((l) => lights.includes(l.id)),
+    models: billed ? models : [],
     currentModel: s.kieModel,
     resolution: s.kieResolution,
     imagesPerJob: s.imageCount,
+    refs: 1 + refs.length + (match && ticked.length > 1 ? 1 : 0),
     billed,
   });
-  const blocked = overCap(plan, cap);
-  const needsView = mode !== "scenes" && mode !== "photos" && !hasView;
-  const can = plan.jobs.length > 0 && !blocked && !needsView;
-  const toggle = (list: string[], set: (v: string[]) => void, id: string) => set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
-  const close = () => setState({ batchOpen: false });
+  const blocked = billed && overCap(plan.totalCredits, cap);
+  const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const lightCount = Math.max(1, lightOptions.filter((l) => lights.includes(l.id)).length);
+  const modelCount = billed ? Math.max(1, models.length) : 1;
+  const sum = [`${ticked.length} view${ticked.length === 1 ? "" : "s"}`, lightCount > 1 ? `${lightCount} lights` : "", modelCount > 1 ? `${modelCount} models` : ""].filter(Boolean).join(" × ");
+
+  const head = (side: Side, title: string, hint: string, extra?: React.ReactNode) => (
+    <header className="bb-head">
+      <div className="bb-title">
+        <b>{title}</b>
+        <small>{hint}</small>
+      </div>
+      {extra}
+      <label className="btn ghost sm">
+        <Icon name="image" size={15} /> Add
+        <input type="file" accept="image/*" multiple hidden onChange={(e) => { if (e.target.files) void addFiles(side, Array.from(e.target.files)); e.target.value = ""; }} />
+      </label>
+      <button type="button" className="btn ghost sm" disabled={!boards[side].length} onClick={() => { const next = arrange(boards[side], side === "refs" ? 420 : 900); set(side, next); handle(side).current?.fit(next); }}>Tidy</button>
+    </header>
+  );
 
   return (
-    <Sheet
-      open={open}
-      onClose={close}
-      title="Batch render"
-      foot={
-        <>
-          <button type="button" className="btn ghost" onClick={close}>Cancel</button>
-          <button type="button" className="btn primary" disabled={!can} onClick={() => void runBatch(mode, plan.jobs, billed ? cap : 0, pics.map((p) => p.img))}>
-            <Icon name="aperture" /> Run batch · {plan.jobs.length} {plan.jobs.length === 1 ? "render" : "renders"}
-          </button>
-        </>
-      }
-    >
-      <div className="sheet-body">
-        <div className="tabs3" role="radiogroup" aria-label="What to vary" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
-          {MODES.map((m) => (
-            <button key={m.id} type="button" role="radio" aria-checked={mode === m.id} onClick={() => setMode(m.id)}>{m.label}</button>
-          ))}
-        </div>
-        <p style={{ color: "var(--soft)", margin: "8px 0" }}>{MODES.find((m) => m.id === mode)!.sub}. The look, notes and settings on the Render tab are used for every one.</p>
+    <div className="bb-screen" role="dialog" aria-modal="true" aria-label="Batch render" ref={wrap} onDragOver={(e) => e.preventDefault()} onDrop={(e) => e.preventDefault()}>
+      <div className="bb-top">
+        <h2>Batch render</h2>
+        <span data-no-translate>{preset.name}</span>
+        <small>Drag to move · click to tick · Shift + drag moves ticked · scroll to zoom · right-drag to pan · F to fit</small>
+        <button type="button" className="icon-btn" aria-label="Close" onClick={() => setState({ batchOpen: false })}><Icon name="close" /></button>
+      </div>
 
-        {mode === "photos" ? (
-          <div
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              void addFiles(e.dataTransfer.files);
+      <div className="bb-panes" style={{ ["--split" as string]: `${split}%` }}>
+        <section className="bb-pane">
+          {head("refs", "References", `Style only · ${refs.length} of ${MAX_STYLE_REFS} used`)}
+          <Board
+            ref={refsBoard}
+            items={boards.refs}
+            empty={<><Icon name="image" size={28} /><b>Drop reference pictures here</b><span>Mood, materials, colours. Optional.</span></>}
+            badge={() => "✓"}
+            onChange={(items) => set("refs", limitRefs(items))}
+            onToggle={(id) => {
+              const item = boards.refs.find((i) => i.id === id)!;
+              if (!item.on && refs.length >= MAX_STYLE_REFS) return void toast(`Untick one first: up to ${MAX_STYLE_REFS} references.`, "info");
+              set("refs", boards.refs.map((i) => (i.id === id ? { ...i, on: !i.on } : i)));
             }}
-          >
-            <label className="btn ghost" style={{ cursor: "pointer" }}>
-              <Icon name="image" size={16} /> Add pictures
-              <input type="file" accept="image/*" multiple hidden onChange={(e) => { if (e.target.files) void addFiles(e.target.files); e.target.value = ""; }} />
-            </label>
-            <small style={{ color: "var(--soft)", marginLeft: 8 }}>or drop them here · {pickedPics.length} of {pics.length} ticked</small>
-            {pics.length ? (
-              <div className="grid2" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", marginTop: 10 }}>
-                {pics.map((p, i) => (
-                  <label key={i} className="tile" style={{ padding: 6, cursor: "pointer", outline: pickedPics.includes(i) ? "2px solid var(--accent)" : "none" }}>
-                    <img src={toDataUrl(p.img)} alt={p.name} style={{ width: "100%", aspectRatio: "4 / 3", objectFit: "cover", borderRadius: 8, display: "block" }} />
-                    <span style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4, fontSize: 12 }}>
-                      <input type="checkbox" checked={pickedPics.includes(i)} onChange={() => setPickedPics((l) => (l.includes(i) ? l.filter((x) => x !== i) : [...l, i]))} />
-                      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            ) : null}
-            {pics.length ? <button type="button" className="btn ghost" style={{ marginTop: 8 }} onClick={() => { setPics([]); setPickedPics([]); }}>Clear all</button> : null}
+            onFiles={(f, at) => void addFiles("refs", f, at)}
+            onDropOut={(ids, cx, cy) => dropOut("refs", ids, cx, cy)}
+            onHover={() => (hovered.current = "refs")}
+          />
+        </section>
+
+        <div
+          className="bb-split"
+          onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+          onPointerMove={(e) => {
+            if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+            const r = e.currentTarget.parentElement!.getBoundingClientRect();
+            setSplit(Math.max(18, Math.min(60, ((e.clientX - r.left) / r.width) * 100)));
+          }}
+        />
+
+        <section className="bb-pane">
+          {head(
+            "views",
+            "Views to render",
+            "Same room, different angles",
+            <>
+              {capture && !boards.views.some((i) => i.img.data === capture.view.data) ? (
+                <button type="button" className="btn ghost sm" onClick={() => void add("views", [{ name: captureName || "Current view", img: capture.view, lines: capture.lines }])}>Current view</button>
+              ) : null}
+              {host.kind === "sketchup" ? (
+                <div className="bb-menu">
+                  <button type="button" className="btn ghost sm" disabled={busyScenes || !scenes.length} title={scenes.length ? "" : "Save camera angles as scenes in SketchUp first"} onClick={() => setMenu(menu === "scenes" ? null : "scenes")}>{busyScenes ? "Capturing…" : "SketchUp scenes"}</button>
+                  {menu === "scenes" ? (
+                    <div className="bb-pop down">
+                      <button type="button" className="btn primary sm" onClick={() => void addScenes(scenes)}>Add all {scenes.length}</button>
+                      {scenes.map((n) => <button key={n} type="button" className="btn ghost sm" data-no-translate onClick={() => void addScenes([n])}>{n}</button>)}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </>,
+          )}
+          <Board
+            ref={viewsBoard}
+            items={boards.views}
+            empty={<><Icon name="image" size={28} /><b>Drop views of your room here</b><span>Or paste with Ctrl V. Each ticked picture becomes a render.</span></>}
+            badge={(i) => String(ticked.findIndex((t) => t.id === i.id) + 1)}
+            onChange={(items) => set("views", items)}
+            onToggle={(id) => set("views", boards.views.map((i) => (i.id === id ? { ...i, on: !i.on } : i)))}
+            onFiles={(f, at) => void addFiles("views", f, at)}
+            onDropOut={(ids, cx, cy) => dropOut("views", ids, cx, cy)}
+            onHover={() => (hovered.current = "views")}
+          />
+        </section>
+      </div>
+
+      <footer className="bb-foot">
+        <div className="bb-group">
+          <small>Lights</small>
+          <div className="bb-chips">
+            <button type="button" className={`bb-chip${lights.length ? "" : " on"}`} onClick={() => setLights([])}>As set</button>
+            {lightOptions.map((l) => <button key={l.id} type="button" className={`bb-chip${lights.includes(l.id) ? " on" : ""}`} aria-pressed={lights.includes(l.id)} onClick={() => setLights(toggle(lights, l.id))}>{l.label}</button>)}
           </div>
-        ) : null}
-
-        {mode === "scenes" ? (
-          inSketchUp ? (
-            scenes.length ? (
-              <div className="grid2">
-                {scenes.map((n) => (
-                  <label key={n} className="tile" style={{ display: "flex", gap: 8, alignItems: "center", cursor: "pointer" }}>
-                    <input type="checkbox" checked={pickedScenes.includes(n)} onChange={() => toggle(pickedScenes, setPickedScenes, n)} /> {n}
-                  </label>
-                ))}
-              </div>
-            ) : (
-              <p>This model has no scenes yet. Save each camera angle as a scene in SketchUp, then open this again.</p>
-            )
-          ) : (
-            <p>Scenes come from SketchUp. In the browser, use Many lights or Many models on the view you uploaded.</p>
-          )
-        ) : null}
-
-        {mode === "looks" ? (
-          <div className="grid2">
-            {lightOptions.map((l) => (
-              <label key={l.id} className="tile" style={{ display: "flex", gap: 8, alignItems: "center", cursor: "pointer" }}>
-                <input type="checkbox" checked={lights.includes(l.id)} onChange={() => toggle(lights, setLights, l.id)} /> {l.label}
-              </label>
-            ))}
-          </div>
-        ) : null}
-
-        {mode === "models" ? (
-          billed ? (
-            <div className="grid2">
-              {KIE_MODELS.map((m) => (
-                <label key={m.id} className="tile" style={{ display: "flex", gap: 8, alignItems: "center", cursor: "pointer" }}>
-                  <input type="checkbox" checked={models.includes(m.id)} onChange={() => toggle(models, setModels, m.id)} />
-                  <span>{m.label}<small style={{ display: "block", color: "var(--soft)" }}>{resolutionFor(m, s.kieResolution)}</small></span>
-                </label>
-              ))}
-            </div>
-          ) : (
-            <p>Comparing models needs the Kie.ai backend. Pick it in Settings.</p>
-          )
-        ) : null}
-
-        {needsView ? <p style={{ color: "var(--accent-text)" }}>Add a view first: capture, paste or upload one.</p> : null}
-
-        <div className="grid2" style={{ marginTop: 12 }}>
-          <div className="tile">
-            <div className="k">Total cost</div>
-            <div className="v num">{!billed ? (s.testMode ? "Test mode" : "Free") : plan.totalCredits === null ? "Price on kie.ai" : `${plan.totalCredits} credits`}</div>
-            <small style={{ color: "var(--soft)" }}>
-              {billed && plan.totalCredits !== null ? `about ${usd(plan.totalCredits)} · ${s.imageCount} image${s.imageCount > 1 ? "s" : ""} each · ${s.kieResolution}` : `${plan.jobs.length} renders, run one after another`}
-              {plan.jobs.length >= MAX_BATCH_JOBS ? ` · limit ${MAX_BATCH_JOBS} per batch` : ""}
-            </small>
-          </div>
+        </div>
+        <div className="bb-row">
           {billed ? (
-            <div className="tile">
-              <label className="k" htmlFor="batch-cap">Stop above (credits)</label>
-              <input id="batch-cap" className="input" type="number" min={0} step={5} value={cap} onChange={(e) => setCap(Math.max(0, Number(e.target.value) || 0))} />
-              <small style={{ color: blocked ? "var(--accent-text)" : "var(--soft)" }}>{blocked ? `Over the cap by ${Math.round((plan.totalCredits! - cap) * 100) / 100} credits. Raise it or pick fewer.` : cap > 0 ? `Won't start above ${cap} credits (about ${usd(cap)}). 0 = no cap.` : "No cap."}</small>
+            <div className="bb-menu">
+              <button type="button" className="btn ghost sm" onClick={() => setMenu(menu === "models" ? null : "models")}>
+                <span data-no-translate>{models.length > 1 ? `${models.length} models` : findKieModel(models[0] ?? s.kieModel).label}</span> · {s.kieResolution}
+              </button>
+              {menu === "models" ? (
+                <div className="bb-pop">
+                  {KIE_MODELS.map((m) => (
+                    <label key={m.id}><input type="checkbox" checked={models.length ? models.includes(m.id) : m.id === s.kieModel} onChange={() => setModels(toggle(models.length ? models : [s.kieModel], m.id))} /> <span data-no-translate>{m.label}</span></label>
+                  ))}
+                </div>
+              ) : null}
             </div>
           ) : null}
+          <label className="bb-check" title="Later views copy materials and furniture from the first render">
+            <input type="checkbox" checked={match} onChange={(e) => setMatch(e.target.checked)} /> Match all views to the first
+          </label>
+          {billed ? (
+            <label className="bb-check">Stop above <input className="input bb-cap" type="number" min={0} step={5} value={cap} onChange={(e) => setCap(Math.max(0, Number(e.target.value) || 0))} /> credits</label>
+          ) : null}
+          <div className="bb-total">
+            <b className="num">{!billed ? (s.testMode ? "Test mode" : "Free") : plan.totalCredits === null ? "Price on kie.ai" : `${plan.totalCredits} credits · about ${usd(plan.totalCredits)}`}</b>
+            <small>{blocked ? "Over your cap. Untick some or raise it." : plan.dropped ? `Limit ${MAX_BATCH_JOBS}: ${plan.dropped} left out` : sum}</small>
+          </div>
+          <button
+            type="button"
+            className="cta bb-go"
+            disabled={!plan.jobs.length || blocked || busyScenes}
+            onClick={() => void runBatch({ jobs: plan.jobs, capCredits: billed ? cap : 0, pictures: new Map(ticked.map((i) => [i.id, { img: i.img, lines: i.lines }])), refs: refs.map((i) => i.img), match })}
+          >
+            <Icon name="aperture" size={18} /> Render {plan.jobs.length}
+          </button>
         </div>
-      </div>
-    </Sheet>
+      </footer>
+    </div>
   );
 }

@@ -1,63 +1,89 @@
-// Batch render planning: one room, many views. Pure functions (no store, no network),
-// so the sheet can show the exact total before anything is spent.
+// Batch render planning: every ticked picture × every ticked light × every ticked model.
+// Pure functions (no store, no network), so the screen shows the exact total before anything is spent.
 
 import { creditsFor, findKieModel } from "./providers/kie-models";
 import type { KieResolution } from "./providers/kie-models";
 
-/** photos = pictures of the room the user uploaded, same look. scenes = every picked SketchUp scene, same look. looks = same view, several lights. models = same view, several models. */
-export type BatchMode = "photos" | "scenes" | "looks" | "models";
-
 export interface BatchJob {
   label: string;
-  scene?: string;
-  /** Index of an uploaded picture. */
-  photo?: number;
+  /** Id of the picture on the batch board. */
+  pic: string;
+  /** Light id, or undefined to use the light set on the Render tab. */
   lighting?: string;
-  model?: string;
+  lightLabel?: string;
+  model: string;
+  /** Jobs with the same group share light and model, so later ones can match the first. */
+  group: string;
   /** Credits for this job (all its images), or null when the price isn't published. */
   credits: number | null;
 }
 
 export interface BatchPlan {
   jobs: BatchJob[];
+  /** How many renders were left out because of the limit. */
+  dropped: number;
   /** Sum of all jobs, or null if any job has no published price. */
   totalCredits: number | null;
 }
 
 export interface BatchInput {
-  mode: BatchMode;
-  scenes: string[];
-  /** The uploaded pictures that are ticked. */
-  photos?: { index: number; name: string }[];
-  lightings: { id: string; label: string }[];
+  pictures: { id: string; name: string }[];
+  lights: { id: string; label: string }[];
   models: string[];
   currentModel: string;
   resolution: KieResolution;
   imagesPerJob: number;
-  /** false for Test mode, Prompt Copy and other backends that don't bill Kie credits. */
+  /** Images sent with each render, for models billed by tokens. */
+  refs?: number;
+  /** false for Test mode and backends that don't bill Kie credits. */
   billed: boolean;
 }
 
 export const MAX_BATCH_JOBS = 24;
+export const MAX_STYLE_REFS = 3;
 
 export function planBatch(i: BatchInput): BatchPlan {
   const n = Math.max(1, Math.min(4, Math.floor(i.imagesPerJob) || 1));
   const price = (model: string): number | null => {
     if (!i.billed) return 0;
-    const per = creditsFor(findKieModel(model), i.resolution);
+    const per = creditsFor(findKieModel(model), i.resolution, { refs: i.refs });
     return per === null ? null : Math.round(per * n * 100) / 100;
   };
-  let jobs: BatchJob[] = [];
-  if (i.mode === "photos") jobs = (i.photos ?? []).map((p) => ({ label: p.name, photo: p.index, credits: price(i.currentModel) }));
-  else if (i.mode === "scenes") jobs = i.scenes.map((s) => ({ label: s, scene: s, credits: price(i.currentModel) }));
-  else if (i.mode === "looks") jobs = i.lightings.map((l) => ({ label: l.label, lighting: l.id, credits: price(i.currentModel) }));
-  else jobs = i.models.map((m) => ({ label: findKieModel(m).label, model: m, credits: price(m) }));
-  jobs = jobs.slice(0, MAX_BATCH_JOBS);
-  const total = jobs.some((j) => j.credits === null) ? null : Math.round(jobs.reduce((a, j) => a + (j.credits ?? 0), 0) * 100) / 100;
-  return { jobs, totalCredits: total };
+  const lights = i.lights.length ? i.lights : [undefined];
+  const models = i.models.length ? i.models : [i.currentModel];
+  const all: BatchJob[] = [];
+  for (const light of lights)
+    for (const model of models)
+      for (const p of i.pictures) {
+        const extra = [light?.label, models.length > 1 ? findKieModel(model).label : ""].filter(Boolean).join(" · ");
+        all.push({ label: extra ? `${p.name} · ${extra}` : p.name, pic: p.id, lighting: light?.id, lightLabel: light?.label, model, group: `${light?.id ?? ""}|${model}`, credits: price(model) });
+      }
+  const jobs = all.slice(0, MAX_BATCH_JOBS);
+  return { jobs, dropped: all.length - jobs.length, totalCredits: totalOf(jobs) };
 }
 
-/** True when the total is above the cap. A cap of 0 or less means no cap; an unknown price is never blocked silently. */
-export function overCap(plan: BatchPlan, cap: number): boolean {
-  return cap > 0 && plan.totalCredits !== null && plan.totalCredits > cap;
+export function totalOf(jobs: BatchJob[]): number | null {
+  return jobs.some((j) => j.credits === null) ? null : Math.round(jobs.reduce((a, j) => a + (j.credits ?? 0), 0) * 100) / 100;
+}
+
+/** True when the total is above the cap. A cap of 0 or less means no cap. */
+export function overCap(total: number | null, cap: number): boolean {
+  return cap > 0 && total !== null && total > cap;
+}
+
+/**
+ * Lines that tell the model what the extra images are. `first` is the 1-based number of the
+ * first style picture; `anchor` is true when an earlier render of the room follows them.
+ */
+export function batchRefLines(first: number, styles: number, anchor: boolean): string[] {
+  const out: string[] = [];
+  if (styles > 0) {
+    const names = Array.from({ length: styles }, (_, k) => first + k);
+    out.push(`Image${styles > 1 ? "s" : ""} ${names.join(", ")} ${styles > 1 ? "are style references" : "is a style reference"} only: match mood, colour palette and material quality, but never copy geometry, layout or objects from ${styles > 1 ? "them" : "it"}.`);
+  }
+  if (anchor) {
+    const k = first + styles;
+    out.push(`Image ${k} is an earlier render of this same room from another angle: use exactly the same materials, colours, furniture and lighting mood. Take the geometry and camera only from the first image, never from image ${k}.`);
+  }
+  return out;
 }

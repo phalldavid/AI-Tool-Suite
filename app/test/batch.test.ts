@@ -1,40 +1,43 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { planBatch, overCap, MAX_BATCH_JOBS } from "../src/core/batch";
+import { planBatch, overCap, batchRefLines, MAX_BATCH_JOBS } from "../src/core/batch";
 
-const base = { scenes: ["Living", "Kitchen", "Bed"], lightings: [{ id: "morning", label: "Morning" }, { id: "night", label: "Night" }], models: ["nano-banana-2-1", "seedream/5-5-image-to-image"], currentModel: "nano-banana-2-1", resolution: "2K" as const, imagesPerJob: 1, billed: true };
+const pics = [{ id: "a", name: "a.png" }, { id: "b", name: "b.png" }, { id: "c", name: "c.png" }];
+const base = { pictures: pics, lights: [], models: [], currentModel: "nano-banana-2-1", resolution: "2K" as const, imagesPerJob: 1, billed: true };
+const morningNight = [{ id: "morning", label: "Morning" }, { id: "night", label: "Night" }];
 
-test("scenes: one job per scene, total is the sum", () => {
-  const p = planBatch({ ...base, mode: "scenes" });
-  assert.equal(p.jobs.length, 3);
-  assert.equal(p.jobs[0].scene, "Living");
-  assert.equal(p.totalCredits, Math.round(p.jobs.reduce((a, j) => a + (j.credits ?? 0), 0) * 100) / 100);
+test("one job per picture with the current light and model", () => {
+  const p = planBatch(base);
+  assert.deepEqual(p.jobs.map((j) => j.pic), ["a", "b", "c"]);
+  assert.equal(p.jobs[0].lighting, undefined);
+  assert.equal(p.jobs[0].model, "nano-banana-2-1");
 });
-test("images per job multiplies the price", () => {
-  const one = planBatch({ ...base, mode: "looks" }).totalCredits!;
-  const two = planBatch({ ...base, mode: "looks", imagesPerJob: 2 }).totalCredits!;
-  assert.equal(two, one * 2);
+test("pictures × lights × models, grouped so views can match", () => {
+  const p = planBatch({ ...base, lights: morningNight, models: ["nano-banana-2-1", "seedream/5-5-image-to-image"] });
+  assert.equal(p.jobs.length, 12);
+  assert.equal(new Set(p.jobs.map((j) => j.group)).size, 4);
+  assert.equal(p.jobs[0].group, p.jobs[2].group);
 });
-test("models mode prices each model on its own", () => {
-  const p = planBatch({ ...base, mode: "models" });
-  assert.deepEqual(p.jobs.map((j) => j.model), base.models);
+test("images per picture multiplies the price", () => {
+  assert.equal(planBatch({ ...base, imagesPerJob: 2 }).totalCredits, planBatch(base).totalCredits! * 2);
 });
 test("not billed means free", () => {
-  assert.equal(planBatch({ ...base, mode: "scenes", billed: false }).totalCredits, 0);
+  assert.equal(planBatch({ ...base, billed: false }).totalCredits, 0);
 });
-test("cap: blocks only above the cap; 0 means no cap", () => {
-  const p = planBatch({ ...base, mode: "scenes" });
-  assert.equal(overCap(p, p.totalCredits! - 0.01), true);
-  assert.equal(overCap(p, p.totalCredits!), false);
-  assert.equal(overCap(p, 0), false);
+test("cap blocks only above the cap; 0 means no cap", () => {
+  assert.equal(overCap(30, 29), true);
+  assert.equal(overCap(30, 30), false);
+  assert.equal(overCap(30, 0), false);
 });
-test("never more jobs than the limit", () => {
-  const scenes = Array.from({ length: 50 }, (_, i) => `S${i}`);
-  assert.equal(planBatch({ ...base, mode: "scenes", scenes }).jobs.length, MAX_BATCH_JOBS);
+test("renders over the limit are counted, not silently lost", () => {
+  const many = Array.from({ length: 30 }, (_, i) => ({ id: `${i}`, name: `${i}` }));
+  const p = planBatch({ ...base, pictures: many });
+  assert.equal(p.jobs.length, MAX_BATCH_JOBS);
+  assert.equal(p.dropped, 6);
 });
-
-test("photos: one job per ticked picture, keeps its index", () => {
-  const p = planBatch({ ...base, mode: "photos", photos: [{ index: 0, name: "a.png" }, { index: 3, name: "d.png" }] });
-  assert.deepEqual(p.jobs.map((j) => j.photo), [0, 3]);
-  assert.equal(p.jobs[1].label, "d.png");
+test("reference lines number the extra images correctly", () => {
+  const l = batchRefLines(3, 2, true);
+  assert.match(l[0], /Images 3, 4 are style references/);
+  assert.match(l[1], /Image 5 is an earlier render/);
+  assert.deepEqual(batchRefLines(2, 0, false), []);
 });
