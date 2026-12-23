@@ -585,7 +585,7 @@ export const BUILT_IN_PRESETS: Preset[] = [
     name: "Living area, Khmer timber house",
     projectType: "interior",
     lighting: "interior-day",
-    environment: "interior",
+    environment: "keep",
     style:
       "living area in a Khmer timber house: polished hardwood floor, plank walls, wide shuttered windows, low carved wooden bed platform with mats, woven baskets",
   },
@@ -594,7 +594,7 @@ export const BUILT_IN_PRESETS: Preset[] = [
     name: "Living room, Khmer modern",
     projectType: "interior",
     lighting: "interior-evening",
-    environment: "interior",
+    environment: "keep",
     style:
       "modern living room with Khmer details: dark timber screens with traditional patterns, silk cushions in deep red and gold, ceramic jars, warm 2700K lamps, polished concrete floor",
   },
@@ -603,7 +603,7 @@ export const BUILT_IN_PRESETS: Preset[] = [
     name: "Home altar corner",
     projectType: "interior",
     lighting: "interior-day",
-    environment: "interior",
+    environment: "keep",
     style:
       "corner of a Cambodian home with a timber ancestor altar, incense, fresh flowers and fruit offerings, soft daylight from a window, tiled floor",
   },
@@ -612,7 +612,7 @@ export const BUILT_IN_PRESETS: Preset[] = [
     name: "Bedroom, timber and silk",
     projectType: "interior",
     lighting: "interior-evening",
-    environment: "interior",
+    environment: "keep",
     style:
       "bedroom with a low hardwood bed, silk throw in deep red, woven mats, timber louvered windows, mosquito net and warm bedside light",
   },
@@ -621,7 +621,7 @@ export const BUILT_IN_PRESETS: Preset[] = [
     name: "Cafe, Khmer craft",
     projectType: "interior",
     lighting: "interior-day",
-    environment: "interior",
+    environment: "keep",
     style:
       "cafe interior using Khmer craft: rattan lamps, carved timber panels, cement-tile floor with traditional pattern, plants, handmade ceramics on shelves",
   },
@@ -630,7 +630,7 @@ export const BUILT_IN_PRESETS: Preset[] = [
     name: "Spa, timber and stone",
     projectType: "interior",
     lighting: "interior-evening",
-    environment: "interior",
+    environment: "keep",
     style:
       "spa interior with dark timber, laterite feature wall, a water bowl with floating frangipani, silk drapes and warm low lighting",
   },

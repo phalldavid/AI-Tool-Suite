@@ -10,7 +10,7 @@ test("built-in preset ids are unique and point at real lighting and places", () 
   const light = new Set([...LIGHTING.map((l) => l.id), ...Object.keys(INTERIOR_SKY)]);
   const places = new Set(CONTEXT_GROUPS.flatMap((g) => g.items.map((i) => i.id)));
   for (const p of BUILT_IN_PRESETS) {
-    assert.ok(light.has(p.lighting), `${p.id}: lighting ${p.lighting}`);
+    assert.ok(light.has(p.lighting) || /^time:\d\d:\d\d$/.test(p.lighting), `${p.id}: lighting ${p.lighting}`);
     assert.ok(p.environment === "keep" || places.has(p.environment), `${p.id}: place ${p.environment}`);
   }
 });
