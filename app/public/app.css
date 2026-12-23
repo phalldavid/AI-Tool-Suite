@@ -834,7 +834,7 @@ html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
 @media (max-width: 1600px) { .topbar.has-adv .brand { display: none; } }
 .gwork { gap: 8px; }
 .gnarrow { max-width: 560px; gap: 14px; }
-.gbar { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; overflow-x: auto; padding: 2px; }
+.gbar { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px; }
 .gbar > * { flex: none; }
 .gbar .btn { white-space: nowrap; }
 .gbar .gname { width: 220px; flex: none; }

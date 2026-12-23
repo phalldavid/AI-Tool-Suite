@@ -55,6 +55,11 @@ function AdvancedDesktop() {
   const settings = useApp((s) => s.settings);
   const cache = useRef<EvalCache | undefined>(undefined);
   const [fitSignal, setFitSignal] = useState(0);
+  // Fit the graph to the screen once when the tab opens, so nothing starts off-screen.
+  useEffect(() => {
+    const t = setTimeout(() => setFitSignal((n) => n + 1), 200);
+    return () => clearTimeout(t);
+  }, []);
   const [tplAt, setTplAt] = useState<{ left: number; top: number } | null>(null);
   useEffect(() => {
     if (!tplAt) return;
