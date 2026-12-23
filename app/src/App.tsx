@@ -6,6 +6,7 @@ import { Header, KeyBanner } from "./ui/Header";
 import { Customise } from "./ui/Customise";
 import { SettingsSheet } from "./ui/SettingsSheet";
 import { ReviewSheet } from "./ui/ReviewSheet";
+import { BatchSheet } from "./ui/BatchSheet";
 import { HandoffSheet } from "./ui/HandoffSheet";
 import { Palette } from "./ui/Palette";
 import { Toasts } from "./ui/Toasts";
@@ -116,6 +117,7 @@ export function App() {
       <Customise />
       <SettingsSheet />
       <ReviewSheet />
+      <BatchSheet />
       <HandoffSheet />
       <Palette />
       <LibrarySheet />

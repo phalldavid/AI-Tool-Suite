@@ -139,6 +139,8 @@ export interface AppState {
   activeVersion: number;
   history: HistoryItem[];
   review: ReviewState | null;
+  /** The Batch render sheet (one room, many views) is open. */
+  batchOpen: boolean;
   handoff: {
     prompt: string;
     images: ImageData64[];
