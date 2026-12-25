@@ -7,6 +7,8 @@
 export type Lang = "en" | "km";
 
 export const KM: Record<string, string> = {
+  "Meta restricts its own API in Cambodia": "Meta ដាក់កម្រិតលើ API ផ្ទាល់របស់ខ្លួននៅកម្ពុជា",
+  "Low cost, up to 10 pictures": "តម្លៃទាប រូបរហូតដល់ 10",
   // header, tabs
   Render: "រេនឌ័រ",
   Edit: "កែសម្រួល",
@@ -646,8 +648,6 @@ export const KM: Record<string, string> = {
   "The same building from 40° left and 40° right.": "អគារដដែល ពីឆ្វេង 40° និងស្ដាំ 40°។",
   "Style copy from a photo": "ចម្លងរចនាបថពីរូបថត",
   "Your screenshots in the look and light of one photo.": "រូបថតអេក្រង់របស់អ្នក ក្នុងរចនាបថ និងពន្លឺនៃរូបថតមួយ។",
-  "Meta restricts its own API in Cambodia": "Meta ដាក់កម្រិតលើ API ផ្ទាល់របស់ខ្លួននៅកម្ពុជា",
-  "Low cost, up to 10 pictures": "តម្លៃទាប រូបរហូតដល់ 10",
 };
 
 /** Text with numbers or names in it. */
