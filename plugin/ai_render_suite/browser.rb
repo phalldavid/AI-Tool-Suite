@@ -175,7 +175,7 @@ module AIRenderSuite
       dir = File.join(Dir.tmpdir, 'AIRenderSuite')
       FileUtils.mkdir_p(dir)
       images.each_with_index.map do |img, i|
-        ext = img['mimeType'].to_s.include?('jpeg') ? 'jpg' : 'png'
+        ext = img['mimeType'].to_s.include?('jpeg') ? 'jpg' : img['mimeType'].to_s.include?('webp') ? 'webp' : 'png'
         path = File.join(dir, "send_#{i + 1}.#{ext}")
         File.binwrite(path, img['data'].to_s.unpack1('m'))
         path

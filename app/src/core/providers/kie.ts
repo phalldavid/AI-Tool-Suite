@@ -148,7 +148,7 @@ export class KieProvider implements Provider {
   }
 
   async upload(img: ImageData64, i: number): Promise<string> {
-    const ext = img.mimeType.includes("jpeg") ? "jpg" : "png";
+    const ext = img.mimeType.includes("jpeg") ? "jpg" : img.mimeType.includes("webp") ? "webp" : "png";
     const data = (await this.call("POST", UPLOAD, {
       base64Data: `data:${img.mimeType};base64,${img.data}`,
       uploadPath: "david-render-studio",
