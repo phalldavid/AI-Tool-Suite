@@ -364,6 +364,294 @@ export const BUILT_IN_PRESETS: Preset[] = [
     style:
       "a marker sketch in the New Khmer style: board-formed concrete, deep sun-shading fins, raised floor on pilotis, verandas",
   },
+  {
+    id: "khmer-stilt-house",
+    name: "Traditional Khmer stilt house",
+    projectType: "exterior",
+    lighting: "morning",
+    environment: "khmer-village",
+    style:
+      "traditional Khmer timber house raised on posts about 2.5 m above the ground, steep gabled roof of clay tiles with sweeping eaves, dark hardwood plank walls, wide front stair, open shaded space under the house with a hammock and a wooden bed platform",
+  },
+  {
+    id: "khmer-stilt-house-rain",
+    name: "Khmer stilt house, monsoon rain",
+    projectType: "exterior",
+    lighting: "overcast",
+    environment: "rural",
+    style:
+      "traditional Khmer timber stilt house in heavy monsoon rain, wet clay tile roof, dark wet hardwood, puddles in the yard, water running off the eaves, banana and coconut trees bending in the wind",
+  },
+  {
+    id: "khmer-stilt-house-dusk",
+    name: "Khmer stilt house, blue hour",
+    projectType: "exterior",
+    lighting: "blue-hour",
+    environment: "khmer-village",
+    style:
+      "traditional Khmer timber stilt house at blue hour, warm light glowing through the plank walls and open doorway, smoke-free clear sky, dark tile roof",
+  },
+  {
+    id: "khmer-long-house",
+    name: "Long Khmer house, rice field",
+    projectType: "exterior",
+    lighting: "afternoon",
+    environment: "rural",
+    style:
+      "long Khmer timber house on posts with a long gabled tile roof and a covered front platform, granary and water jar beside it, rice paddies in front, sugar palms in the distance",
+  },
+  {
+    id: "khmer-pagoda-hall",
+    name: "Pagoda prayer hall",
+    projectType: "exterior",
+    lighting: "morning",
+    environment: "pagoda",
+    style:
+      "Khmer Buddhist temple prayer hall (vihara) with tiered tiled roofs, gilded roof finials, painted gable ends, white walls with carved doors, saffron-robed monks, paved courtyard",
+  },
+  {
+    id: "khmer-pagoda-stupa",
+    name: "Pagoda grounds and stupas",
+    projectType: "exterior",
+    lighting: "afternoon",
+    environment: "pagoda",
+    style:
+      "Khmer pagoda grounds with white stupas, a bell tower, a bodhi tree, frangipani trees and a gravel path, bright tropical afternoon light",
+  },
+  {
+    id: "khmer-monk-quarters",
+    name: "Monks' quarters, timber",
+    projectType: "exterior",
+    lighting: "morning",
+    environment: "pagoda",
+    style:
+      "timber monks' quarters raised on posts inside a Khmer pagoda compound, simple plank walls, tile roof, saffron robes drying on a line, shaded stair",
+  },
+  {
+    id: "khmer-wat-gate",
+    name: "Pagoda entrance gate",
+    projectType: "exterior",
+    lighting: "noon",
+    environment: "pagoda",
+    style:
+      "decorative Khmer pagoda gateway with a tiered roof, carved lintel and guardian figures, wide steps, flags and a paved forecourt",
+  },
+  {
+    id: "khmer-modern-villa",
+    name: "Khmer modern villa, timber screens",
+    projectType: "exterior",
+    lighting: "afternoon",
+    environment: "borey",
+    style:
+      "two-storey modern villa with Khmer influence: steep tiled roof, deep overhangs, hardwood screens with traditional pattern cut-outs, raised terrace, white render and laterite-coloured base",
+  },
+  {
+    id: "khmer-modern-villa-night",
+    name: "Khmer modern villa, night",
+    projectType: "exterior",
+    lighting: "night",
+    environment: "borey",
+    style:
+      "modern Khmer-style villa at night, warm 2700K lighting behind patterned timber screens, lit entrance stair, wet driveway, quiet street",
+  },
+  {
+    id: "khmer-shophouse-heritage",
+    name: "Heritage shophouse, Phnom Penh",
+    projectType: "exterior",
+    lighting: "morning",
+    environment: "bkk1",
+    style:
+      "old two-storey Phnom Penh shophouse from the 1960s, faded painted render, louvered shutters, ornamental concrete balcony railings, tiled ground-floor facade, small shrine by the door",
+  },
+  {
+    id: "khmer-shophouse-cafe",
+    name: "Shophouse turned cafe",
+    projectType: "exterior",
+    lighting: "afternoon",
+    environment: "bkk1",
+    style:
+      "renovated two-storey shophouse used as a cafe, exposed brick and cement tiles, black steel windows, hanging plants, small timber tables on the footpath",
+  },
+  {
+    id: "khmer-colonial",
+    name: "French colonial building",
+    projectType: "exterior",
+    lighting: "afternoon",
+    environment: "boulevard",
+    style:
+      "French-colonial style building in Phnom Penh, yellow painted render, white window surrounds, tall green shutters, arcaded ground floor, tiled hipped roof",
+  },
+  {
+    id: "khmer-new-khmer-block",
+    name: "New Khmer apartment block",
+    projectType: "exterior",
+    lighting: "afternoon",
+    environment: "pp-metro",
+    style:
+      "1960s New Khmer apartment block, raised on pilotis, exposed board-formed concrete, deep balcony fins for sun shading, open stair, cross-ventilation openings, mature trees around",
+  },
+  {
+    id: "khmer-new-khmer-hall",
+    name: "New Khmer public hall",
+    projectType: "exterior",
+    lighting: "morning",
+    environment: "boulevard",
+    style:
+      "New Khmer civic hall with a large cantilevered concrete roof, covered walkways, reflecting pond, repeated concrete fins and a raised plinth",
+  },
+  {
+    id: "khmer-floating-house",
+    name: "Floating house, Tonle Sap",
+    projectType: "exterior",
+    lighting: "morning",
+    environment: "riverside",
+    style:
+      "floating Khmer house on barrels and a timber raft, tin and thatch roof, plank walls, small boat tied alongside, calm brown water, stilted neighbours in the distance",
+  },
+  {
+    id: "khmer-riverside-pavilion",
+    name: "Riverside timber pavilion",
+    projectType: "exterior",
+    lighting: "afternoon",
+    environment: "riverside",
+    style:
+      "open timber pavilion (sala) at the river's edge, tile roof on carved posts, raised floor with mats, bank steps, palm trees and slow river traffic",
+  },
+  {
+    id: "khmer-sala",
+    name: "Village sala, rest pavilion",
+    projectType: "exterior",
+    lighting: "noon",
+    environment: "rural",
+    style:
+      "open village rest pavilion (sala) with a hipped tile roof on timber posts, raised platform, shade tree, motorbikes parked beside it",
+  },
+  {
+    id: "khmer-resort-villa",
+    name: "Khmer-style resort villa",
+    projectType: "exterior",
+    lighting: "blue-hour",
+    environment: "tropical-garden",
+    style:
+      "resort pool villa with Khmer-style gabled roof, dark timber structure, deep verandah, private pool, tropical planting and lanterns lit at blue hour",
+  },
+  {
+    id: "khmer-lotus-pond",
+    name: "Lotus pond house",
+    projectType: "exterior",
+    lighting: "morning",
+    environment: "tropical-garden",
+    style:
+      "house beside a lotus pond with a timber walkway, gabled tile roof, open verandah, pink lotus flowers and large leaves, soft morning mist",
+  },
+  {
+    id: "khmer-coastal-kampot",
+    name: "Kampot riverside house",
+    projectType: "exterior",
+    lighting: "afternoon",
+    environment: "kampot",
+    style:
+      "low riverside house in Kampot with tiled roof, shuttered windows, timber verandah and pepper-vine trellis, relaxed river light",
+  },
+  {
+    id: "khmer-angkor-inspired",
+    name: "Angkor-inspired pavilion",
+    projectType: "exterior",
+    lighting: "morning",
+    environment: "angkor",
+    style:
+      "modern pavilion inspired by Angkor stonework: laterite and sandstone walls, stepped roofs, carved lintels, calm reflecting pool, jungle backdrop",
+  },
+  {
+    id: "khmer-school",
+    name: "Rural school building",
+    projectType: "exterior",
+    lighting: "noon",
+    environment: "rural",
+    style:
+      "single-storey rural Cambodian school building, light blue and white painted walls, corrugated tile roof, covered corridor, flagpole, children in uniform, dirt yard",
+  },
+  {
+    id: "khmer-wedding-hall",
+    name: "Wedding hall entrance",
+    projectType: "exterior",
+    lighting: "blue-hour",
+    environment: "boulevard",
+    style:
+      "Cambodian wedding hall entrance at blue hour, decorative canopy, lit columns, red carpet, guests in formal dress, parked cars",
+  },
+  {
+    id: "khmer-interior-stilt",
+    name: "Living area, Khmer timber house",
+    projectType: "interior",
+    lighting: "interior-day",
+    environment: "keep",
+    style:
+      "living area in a Khmer timber house: polished hardwood floor, plank walls, wide shuttered windows, low carved wooden bed platform with mats, woven baskets",
+  },
+  {
+    id: "khmer-interior-modern",
+    name: "Living room, Khmer modern",
+    projectType: "interior",
+    lighting: "interior-evening",
+    environment: "keep",
+    style:
+      "modern living room with Khmer details: dark timber screens with traditional patterns, silk cushions in deep red and gold, ceramic jars, warm 2700K lamps, polished concrete floor",
+  },
+  {
+    id: "khmer-interior-altar",
+    name: "Home altar corner",
+    projectType: "interior",
+    lighting: "interior-day",
+    environment: "keep",
+    style:
+      "corner of a Cambodian home with a timber ancestor altar, incense, fresh flowers and fruit offerings, soft daylight from a window, tiled floor",
+  },
+  {
+    id: "khmer-interior-bedroom",
+    name: "Bedroom, timber and silk",
+    projectType: "interior",
+    lighting: "interior-evening",
+    environment: "keep",
+    style:
+      "bedroom with a low hardwood bed, silk throw in deep red, woven mats, timber louvered windows, mosquito net and warm bedside light",
+  },
+  {
+    id: "khmer-interior-cafe",
+    name: "Cafe, Khmer craft",
+    projectType: "interior",
+    lighting: "interior-day",
+    environment: "keep",
+    style:
+      "cafe interior using Khmer craft: rattan lamps, carved timber panels, cement-tile floor with traditional pattern, plants, handmade ceramics on shelves",
+  },
+  {
+    id: "khmer-interior-spa",
+    name: "Spa, timber and stone",
+    projectType: "interior",
+    lighting: "interior-evening",
+    environment: "keep",
+    style:
+      "spa interior with dark timber, laterite feature wall, a water bowl with floating frangipani, silk drapes and warm low lighting",
+  },
+  {
+    id: "khmer-courtyard-house",
+    name: "Courtyard house, tropical",
+    projectType: "exterior",
+    lighting: "afternoon",
+    environment: "courtyard",
+    style:
+      "courtyard house with Khmer details: inward-facing rooms, deep verandas, central planted court with a frangipani tree, timber screens and cement-tile paving",
+  },
+  {
+    id: "khmer-aerial-village",
+    name: "Aerial, Khmer village",
+    projectType: "aerial",
+    lighting: "afternoon",
+    environment: "rural",
+    style:
+      "aerial view of a Khmer village: stilt houses in tree groves, a pagoda, paddy fields and a red-earth road",
+  },
 ];
 
 export function newPresetId(name: string): string {
