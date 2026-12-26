@@ -12,6 +12,7 @@
     "build:app": "node scripts/build-app.mjs",
     "build:site": "node scripts/build-site.mjs",
     "dev:app": "node scripts/build-app.mjs --serve",
+    "mcp:build": "node scripts/build-mcp.mjs",
     "test:app": "esbuild app/test/*.test.ts --bundle --platform=node --format=esm --outdir=dist/test-app --out-extension:.js=.mjs --log-level=warning --define:__PREVIEW_BASE__='\"previews/\"' && node --test dist/test-app/*.test.mjs",
     "typecheck:app": "tsc --noEmit -p app"
   },
