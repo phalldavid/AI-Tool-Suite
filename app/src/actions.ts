@@ -16,6 +16,7 @@ import { addHistory, listHistory, removeHistory, starHistory } from "./core/hist
 import { findLibraryItem } from "./core/library";
 import { rememberDuration, typicalMs } from "./core/progress";
 import { friendlyError } from "./core/errors";
+import { batchRefLines, overCap, totalOf, type BatchJob } from "./core/batch";
 import { KieProvider, fetchTransport, hostTransport } from "./core/providers/kie";
 import { ProviderError } from "./core/providers/types";
 import { ZONES } from "./core/zones";
@@ -98,6 +99,7 @@ export async function init(): Promise<AppState> {
     activeVersion: 0,
     history,
     review: null,
+    batchOpen: false,
     handoff: null,
     dialog: null,
     customiseOpen: false,
@@ -287,18 +289,18 @@ export interface BuiltPrompt {
   removed: string[];
 }
 
-export function buildPrompt(materials?: string[]): BuiltPrompt {
+export function buildPrompt(materials?: string[], over?: { lighting?: string; capture?: Capture | null }): BuiltPrompt {
   // Same steps as before, now in core/render-prompt.ts so the node graph shares them.
   const st = getState();
   const s = st.settings;
-  const cap = st.capture;
+  const cap = over && "capture" in over ? over.capture ?? null : st.capture;
   const fn = s.slorCheamMode ? (x: Parameters<typeof composeRenderPrompt>[0]) => composeSlorCheam(x, materials) : composeRenderPrompt;
   return fn({
-    preset: { ...st.preset, lighting: lightingId() },
+    preset: { ...st.preset, lighting: over?.lighting ?? lightingId() },
     lightScene: st.lightScene,
     fittings: st.fittings,
-    dynamic: s.dynamic,
-    sunLine: st.sun.exact ? sunPromptLine(sunNow()) : null,
+    dynamic: over?.lighting ? { ...s.dynamic, time: {} } : s.dynamic,
+    sunLine: st.sun.exact && !over?.lighting ? sunPromptLine(sunNow()) : null,
     facts: cap?.facts,
     hasLinePass: Boolean(cap?.lines),
     lineStrength: s.lineStrength,
@@ -1038,4 +1040,88 @@ export async function exportBoardSheet(): Promise<void> {
   } catch (e) {
     toast(`Couldn't make the sheet: ${(e as Error).message}`, "error");
   }
+}
+
+// ---------- batch render: one room, many views ----------
+
+/** Names of the SketchUp scenes (empty outside SketchUp). */
+export async function listSceneNames(): Promise<string[]> {
+  const { host } = getState();
+  if (host.kind !== "sketchup") return [];
+  try {
+    return (await host.call<string[]>("listScenes")) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export interface BatchRun {
+  jobs: BatchJob[];
+  capCredits: number;
+  /** Pictures on the batch board, by id. */
+  pictures: Map<string, { img: ImageData64; lines?: ImageData64 }>;
+  /** Ticked reference pictures. */
+  refs: ImageData64[];
+  /** Later views copy materials and furniture from the first render of their group. */
+  match: boolean;
+}
+
+/** One SketchUp scene as a picture for the batch board. Local and free. */
+export async function captureScenePicture(name: string): Promise<{ img: ImageData64; lines?: ImageData64 } | null> {
+  const { host, settings } = getState();
+  try {
+    const raw = await host.call<Omit<Capture, "source">>("captureScene", { scene: name, size: settings.captureSize, linePass: settings.linePass, mask: false, ratio: frameRatio() ?? 0 });
+    return { img: await viewForRender({ ...raw, source: "sketchup" }), lines: raw.lines };
+  } catch (e) {
+    toast(`Could not open the scene "${name}": ${(e as Error).message}`, "error");
+    return null;
+  }
+}
+
+/**
+ * Runs the jobs one after another with the current look and settings. Stops at the first failure so
+ * nothing more is spent, and keeps what was already made. The screen has shown the total and the cap.
+ */
+export async function runBatch(run: BatchRun): Promise<void> {
+  const { jobs, capCredits, pictures, refs, match } = run;
+  const st0 = getState();
+  if (st0.busy || !jobs.length) return;
+  const total = totalOf(jobs);
+  if (overCap(total, capCredits)) return void toast(`This batch is ${total} credits, above your cap of ${capCredits}. Raise the cap or pick fewer views.`, "warn");
+  if (st0.settings.backend === "browser" && !st0.settings.testMode) return void toast("Batch needs Kie.ai, a Gemini key or Test mode. Prompt Copy can't render a batch.", "warn", { label: "Settings", run: () => setState({ dialog: "settings" }) });
+  setState({ batchOpen: false, tab: "render" });
+  const made: Version[] = [];
+  const anchors = new Map<string, ImageData64>();
+  let first: ImageData64 | null = null;
+  let firstCap: Capture | null = null;
+  for (let i = 0; i < jobs.length; i++) {
+    const j = jobs[i];
+    const st = getState();
+    const pic = pictures.get(j.pic);
+    if (!pic) continue;
+    const cap: Capture = { view: pic.img, lines: pic.lines, source: "upload", facts: st.capture?.facts };
+    const view = pic.img;
+    firstCap = firstCap ?? cap;
+    setState({ capture: cap }); // the Render tab shows the view being worked on
+    const anchor = match ? anchors.get(j.group) : undefined;
+    const base = [view, ...(pic.lines ? [pic.lines] : [])];
+    const images = [...base, ...refs, ...(anchor ? [anchor] : [])];
+    const size = await imageSize(view);
+    const built = buildPrompt(undefined, { lighting: j.lighting, capture: cap }).prompt;
+    const prompt = lintPrompt([built, ...batchRefLines(base.length + 1, refs.length, Boolean(anchor))].join("\n")).prompt;
+    reviewed = true; // the screen already showed the total; skip the per-render balance prompt
+    const out = await runProvider(prompt, images, nearestAspectRatio(size.width, size.height), j.model, `Batch ${i + 1} of ${jobs.length}: ${j.label}`);
+    if (!out.length) break;
+    if (!anchors.has(j.group)) anchors.set(j.group, out[0]);
+    const sent = sentPrompt(st.settings, prompt, true, j.model);
+    for (const img of out) {
+      const meta = metaNow();
+      made.push({ image: img, label: j.label, prompt: sent, kind: "version", meta: j.lightLabel ? { ...meta, light: j.lightLabel } : meta, before: view, historyId: await record("render", sent, view, img, { name: `${st.preset.name} · ${j.label}`, model: st.settings.backend === "kie" ? j.model : undefined }) });
+      first = first ?? view;
+    }
+  }
+  setState({ capture: st0.capture ?? firstCap });
+  if (!made.length) return;
+  setState((x) => ({ before: first, versions: made, activeVersion: 0, lookIndex: 0, tab: "edit", editMode: "compare" }));
+  toast(`Batch done: ${made.length} image${made.length > 1 ? "s" : ""} in the Edit tab and History.`, "ok");
 }

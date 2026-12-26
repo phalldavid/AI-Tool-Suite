@@ -6,6 +6,7 @@ import { Header, KeyBanner } from "./ui/Header";
 import { Customise } from "./ui/Customise";
 import { SettingsSheet } from "./ui/SettingsSheet";
 import { ReviewSheet } from "./ui/ReviewSheet";
+import { BatchSheet } from "./ui/BatchSheet";
 import { HandoffSheet } from "./ui/HandoffSheet";
 import { Palette } from "./ui/Palette";
 import { Toasts } from "./ui/Toasts";
@@ -55,7 +56,7 @@ export function App() {
         setState({ customiseOpen: false });
         return;
       }
-      if (mod || e.altKey || typing(e.target) || getState().dialog || getState().review || getState().handoff || getState().libOpen || getState().dynOpen) return;
+      if (mod || e.altKey || typing(e.target) || getState().batchOpen || getState().dialog || getState().review || getState().handoff || getState().libOpen || getState().dynOpen) return;
       const k = e.key.toLowerCase();
       // R opens Review: nothing is spent without the confirm step (audit M-04).
       if (k === "r" && getState().tab === "render") {
@@ -66,7 +67,7 @@ export function App() {
       else if (k === "3") setState({ tab: "history" });
     };
     const onPaste = (e: ClipboardEvent) => {
-      if (typing(e.target) || getState().tab === "advanced") return; // the canvas handles its own paste
+      if (typing(e.target) || getState().tab === "advanced" || getState().batchOpen) return; // the canvas and batch boards handle their own paste
       const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith("image/"));
       if (!f) return;
       e.preventDefault();
@@ -82,7 +83,7 @@ export function App() {
       if ([...(e.dataTransfer?.types ?? [])].includes("Files")) e.preventDefault();
     };
     const onDrop = (e: DragEvent) => {
-      if (getState().tab === "advanced") return; // the canvas handles its own drop
+      if (getState().tab === "advanced" || getState().batchOpen) return; // the canvas and batch boards handle their own drop
       const f = [...(e.dataTransfer?.files ?? [])].find((x) => x.type.startsWith("image/"));
       if (!f) return;
       e.preventDefault();
@@ -116,6 +117,7 @@ export function App() {
       <Customise />
       <SettingsSheet />
       <ReviewSheet />
+      <BatchSheet />
       <HandoffSheet />
       <Palette />
       <LibrarySheet />

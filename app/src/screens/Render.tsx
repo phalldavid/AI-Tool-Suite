@@ -336,11 +336,16 @@ function RenderSide() {
         {busy ? (
           <StopButton />
         ) : (
+          <>
+          <button type="button" className="btn ghost" title="One room, many views" onClick={() => setState({ batchOpen: true })}>
+            <Icon name="layers" size={16} /> Batch
+          </button>
           <button type="button" className="cta sheen" disabled={!cap && !promptOnly} data-why="Add an image first, then render." onClick={() => void openReview()}>
             <Icon name={promptOnly ? "clipboard" : "aperture"} size={18} className={promptOnly ? undefined : "spin-slow"} />
             {promptOnly ? "Get prompt · free" : `Render · ${cost.label}`}
             <span className="kbd">R</span>
           </button>
+          </>
         )}
       </Foot>
     </>
