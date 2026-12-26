@@ -7,6 +7,8 @@
 export type Lang = "en" | "km";
 
 export const KM: Record<string, string> = {
+  "Meta restricts its own API in Cambodia": "Meta ដាក់កម្រិតលើ API ផ្ទាល់របស់ខ្លួននៅកម្ពុជា",
+  "Low cost, up to 10 pictures": "តម្លៃទាប រូបរហូតដល់ 10",
   // header, tabs
   Render: "រេនឌ័រ",
   Edit: "កែសម្រួល",

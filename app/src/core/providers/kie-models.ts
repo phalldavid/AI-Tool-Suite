@@ -35,7 +35,7 @@ export interface KieModel {
   input(prompt: string, imageUrls: string[], ratio: string, res: KieResolution): Record<string, unknown>;
 }
 
-export type KieFamilyId = "nano" | "gpt" | "seedream";
+export type KieFamilyId = "nano" | "gpt" | "seedream" | "muse";
 
 export interface KieFamily {
   id: KieFamilyId;
@@ -50,6 +50,7 @@ export const KIE_FAMILIES: KieFamily[] = [
   { id: "nano", label: "Nano Banana", maker: "Google", badge: "Fast", bestFor: "Fast all-rounder, keeps your geometry" },
   { id: "gpt", label: "GPT Image", maker: "OpenAI", badge: "Text", bestFor: "Best at signs and lettering" },
   { id: "seedream", label: "Seedream", maker: "ByteDance", badge: "2K", bestFor: "Rich materials, up to 2K" },
+  { id: "muse", label: "Muse Image", maker: "Meta", badge: "1 credit", bestFor: "Low cost, up to 10 pictures" },
 ];
 
 // Google's list for Nano Banana Pro.
@@ -262,6 +263,22 @@ export const KIE_MODELS: KieModel[] = [
       output_format: "png",
       nsfw_checker: false,
     }),
+  },
+  {
+    // Muse Image 2 (Meta, on Kie.ai). Source: docs.kie.ai/market/muse/image-2-0 and kie.ai/pricing
+    // (2026-12-25): 1 credit per image at 1K or 2K; input is prompt, images (up to 10 public links),
+    // aspect_ratio and resolution; any other field is refused (422). Only "webp" appears as an
+    // output_format, so none is sent. Meta's geographic use policy lists Cambodia as restricted for
+    // Meta's own Model API; whether that covers use through Kie has not been confirmed.
+    id: "muse/image-2-0",
+    family: "muse",
+    label: "Muse Image 2",
+    short: "2",
+    note: "Meta restricts its own API in Cambodia",
+    credits: { "1K": 1, "2K": 1 },
+    resolutions: ["2K", "1K"],
+    ratios: ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9", "1:4", "4:1"],
+    input: (prompt, urls, ratio, res) => ({ prompt, ...(urls.length ? { images: urls.slice(0, 10) } : {}), aspect_ratio: ratio, resolution: res }),
   },
 ];
 

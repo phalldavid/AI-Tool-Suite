@@ -10,6 +10,7 @@
     "gpt-image-2-image-to-image": { "1K": 6, "2K": 10, "4K": 16 },
     "seedream/5-5-image-to-image": { "1K": 3.6, "2K": 6.3 },
     "seedream/5-pro-image-to-image": { "1K": 7, "2K": 14 },
-    "seedream/5-flash-image-to-image": { "2K": 3.24 }
+    "seedream/5-flash-image-to-image": { "2K": 3.24 },
+    "muse/image-2-0": { "1K": 1, "2K": 1 }
   }
 }

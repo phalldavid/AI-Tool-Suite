@@ -78,7 +78,7 @@ module AIRenderSuite
     def self.save(payload)
       folder = render_folder
       FileUtils.mkdir_p(folder)
-      ext = payload['mimeType'].to_s.include?('jpeg') ? 'jpg' : 'png'
+      ext = payload['mimeType'].to_s.include?('jpeg') ? 'jpg' : payload['mimeType'].to_s.include?('webp') ? 'webp' : 'png'
       base = payload['baseName'].to_s.gsub(/[^\w.\-]+/, '_')[0, 120]
       base = 'render' if base.empty?
       path = File.join(folder, "#{base}.#{ext}")

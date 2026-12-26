@@ -110,7 +110,7 @@ class BrowserHost implements Host {
   }
 
   async save(image: ImageData64, baseName: string): Promise<string> {
-    const ext = image.mimeType.includes("jpeg") ? "jpg" : "png";
+    const ext = image.mimeType.includes("jpeg") ? "jpg" : image.mimeType.includes("webp") ? "webp" : "png";
     const name = `${baseName}.${ext}`;
     await saveBlob(base64ToBlob(image.data, image.mimeType), name);
     return name;

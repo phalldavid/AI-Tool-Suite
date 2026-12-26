@@ -13,13 +13,13 @@ import { modelNote } from "../core/model-notes";
 import { toast } from "../toasts";
 import { Icon } from "./Icon";
 
-const TINT: Record<KieFamilyId, string> = { nano: "#4f7cff", gpt: "#19a37f", seedream: "#e8663d" };
+const TINT: Record<KieFamilyId, string> = { nano: "#4f7cff", gpt: "#19a37f", seedream: "#e8663d", muse: "#7a6ff0" };
 
 /** Groups by what each model is for. Every model is in exactly one group. */
 export const MODEL_GROUPS: { id: string; label: string; ids: string[] }[] = [
   { id: "rec", label: "Recommended", ids: ["nano-banana-2-1"] },
   { id: "quality", label: "Best quality", ids: ["nano-banana-3", "nano-banana-pro", "gpt-image-2-6/sunburst-image-to-image", "gpt-image-2-5-sunburst-image-to-image", "seedream/5-pro-image-to-image"] },
-  { id: "fast", label: "Fast and low cost", ids: ["seedream/5-5-image-to-image", "seedream/5-flash-image-to-image", "gpt-image-2-6/flare-image-to-image", "gpt-image-2-5-flare-image-to-image"] },
+  { id: "fast", label: "Fast and low cost", ids: ["muse/image-2-0", "seedream/5-5-image-to-image", "seedream/5-flash-image-to-image", "gpt-image-2-6/flare-image-to-image", "gpt-image-2-5-flare-image-to-image"] },
   { id: "text", label: "Signs and lettering", ids: ["gpt-image-2-image-to-image"] },
 ];
 
@@ -27,7 +27,7 @@ export const MODEL_GROUPS: { id: string; label: string; ids: string[] }[] = [
 function capsFor(m: KieModel): string[] {
   const caps: string[] = [];
   if (m.id === "nano-banana-2-1") caps.push("Default");
-  if (m.id === "seedream/5-flash-image-to-image") caps.push("Lowest cost");
+  if (m.id === "muse/image-2-0") caps.push("Lowest cost");
   const tested = modelNote(m.id);
   if (tested) caps.push(tested.tag);
   if (m.resolutions.includes("8K")) caps.push("8K");

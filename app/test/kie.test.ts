@@ -148,3 +148,10 @@ test("GPT Image 2.6 is estimated from token billing (medium + prompt + reference
   assert.equal(isEstimate(pub, "2K"), false);
   assert.equal(creditRange(pub, "2K"), null);
 });
+
+test("Muse Image 2 sends only the fields Kie accepts, at 1 credit", () => {
+  const m = findKieModel("muse/image-2-0");
+  assert.equal(creditsFor(m, "4K"), 1);
+  assert.deepEqual(m.input("p", ["https://x/a.png"], "16:9", "2K"), { prompt: "p", images: ["https://x/a.png"], aspect_ratio: "16:9", resolution: "2K" });
+  assert.equal("images" in m.input("p", [], "1:1", "1K"), false);
+});
